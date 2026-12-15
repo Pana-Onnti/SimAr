@@ -92,7 +92,7 @@ Bloques 2023: LLA, HNP, JxC, UxP y otros. Lecciones:
 
 ## Próximos pasos
 
-1. Cruzar circuitos electorales con localidades y radios del Censo 2022. Falta la cartografía de circuitos (Justicia Nacional Electoral o Justicia Electoral de Córdoba).
+1. Bajar indicadores del Censo 2022 por radio (REDATAM) y asignarlos a los 40 circuitos con los polígonos de `data/circuitos_rio_cuarto_2021.geojson`.
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
 3. Correr el backend `Claude` en 5 a 10 circuitos y medir cuánto se aleja del caso optimista.
 4. Agregar la línea de base de encuestas.
