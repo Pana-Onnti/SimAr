@@ -14,18 +14,20 @@ DISTRITO, SECCION = "4", "13"
 CARGOS = {"presidente": "1", "senador": "2", "diputados": "3"}
 
 
-def main(zip_path: str, salida: str, cargo: str = "presidente"):
+def main(zip_path: str, salida: str, cargo: str = "presidente", ambito: str = "rio_cuarto"):
     cargo_id = CARGOS[cargo]
     z = zipfile.ZipFile(zip_path)
     nombre = next(n for n in z.namelist() if "resultado" in n.lower() and n.endswith(".csv") and "MACOSX" not in n)
     votos = defaultdict(int)
     electores = {}
+    seccion = {}
     with z.open(nombre) as f:
         lector = csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig"))
         for r in lector:
-            if r["distrito_id"] != DISTRITO or r["seccion_id"] != SECCION or r["cargo_id"] != cargo_id:
+            if r["distrito_id"].lstrip("0") != DISTRITO or (ambito == "rio_cuarto" and r["seccion_id"].lstrip("0") != SECCION) or r["cargo_id"] != cargo_id:
                 continue
             circ = r["circuito_id"].strip().lstrip("0") or "0"
+            seccion[circ] = r["seccion_nombre"]
             etiqueta = r["agrupacion_nombre"] if r["votos_tipo"] == "POSITIVO" else r["votos_tipo"]
             votos[(circ, etiqueta)] += int(r["votos_cantidad"] or 0)
             electores[(circ, r["mesa_id"])] = int(r["mesa_electores"] or 0)
@@ -34,11 +36,11 @@ def main(zip_path: str, salida: str, cargo: str = "presidente"):
         por_circ[c] += e
     with open(salida, "w", newline="") as out:
         w = csv.writer(out)
-        w.writerow(["circuito", "electores", "agrupacion_o_tipo", "votos"])
+        w.writerow(["circuito", "seccion", "electores", "agrupacion_o_tipo", "votos"])
         for (c, a), v in sorted(votos.items()):
-            w.writerow([c, por_circ[c], a, v])
+            w.writerow([c, seccion[c], por_circ[c], a, v])
     print(f"{len(por_circ)} circuitos, {sum(por_circ.values())} electores -> {salida}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    main(*sys.argv[1:5])

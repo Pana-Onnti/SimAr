@@ -8,9 +8,9 @@ import json
 import sys
 
 
-def main(entrada: str, salida: str):
+def main(entrada: str, salida: str, ambito: str = "rio_cuarto"):
     g = json.load(open(entrada))
-    feats = [f for f in g["features"] if f["properties"]["coddepto"] == "013"]
+    feats = [f for f in g["features"] if ambito == "cordoba" or f["properties"]["coddepto"] == "013"]
     for f in feats:  # mismo formato de id que data/dine_rio_cuarto_*.csv ("188", "160A")
         f["properties"]["circuito_id"] = f["properties"]["circuito"].lstrip("0")
     json.dump({"type": "FeatureCollection", "features": feats,
@@ -19,4 +19,4 @@ def main(entrada: str, salida: str):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

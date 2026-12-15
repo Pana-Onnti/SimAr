@@ -27,25 +27,38 @@ def proporcion(d, var, num, den=None):
     return x[[c for c in num if c in x]].sum(axis=1), x[[c for c in den if c in x]].sum(axis=1)
 
 
-def main(censo, radios):
+def main(censo, radios, ambito="rio_cuarto"):
+    """ambito: 'rio_cuarto' (departamento) o 'cordoba' (toda la provincia, salidas en data/cordoba/)."""
     d = pq.read_table(censo, filters=[("prov_code", "=", PROV)]).to_pandas()
-    d = d[d.valor_departamento.astype(str) == DEPTO]
-    r = pq.read_table(radios, filters=[("PROV", "=", "14"), ("DEPTO", "=", DEPTO)]).to_pandas()
-    assert r.POB_TOT_P.sum() == 277_979, r.POB_TOT_P.sum()
+    filtro_r = [("PROV", "=", "14")]
+    if ambito == "rio_cuarto":
+        d = d[d.valor_departamento.astype(str) == DEPTO]
+        filtro_r.append(("DEPTO", "=", DEPTO))
+    r = pq.read_table(radios, filters=filtro_r).to_pandas()
+    print(f"Población en radios: {r.POB_TOT_P.sum():,}")
+    if ambito == "rio_cuarto":
+        assert r.POB_TOT_P.sum() == 277_979, r.POB_TOT_P.sum()
+    sal = RAIZ / "data" if ambito == "rio_cuarto" else RAIZ / "data" / "cordoba"
+    suf = "_rio_cuarto" if ambito == "rio_cuarto" else ""
+    sal.mkdir(exist_ok=True)
 
     # Radio -> circuito por máxima superposición de área.
-    g = json.load(open(RAIZ / "data/circuitos_rio_cuarto_2021.geojson"))
+    g = json.load(open(RAIZ / "data/circuitos_rio_cuarto_2021.geojson" if ambito == "rio_cuarto"
+                       else RAIZ / "data/cordoba/circuitos_2021.geojson"))
     circ = {}
     for f in g["features"]:
         cid = f["properties"]["circuito_id"]
         geom = shape(f["geometry"]).buffer(0)
         circ[cid] = circ[cid].union(geom) if cid in circ else geom
+    ids, geoms = list(circ), list(circ.values())
+    arbol = shapely.STRtree(geoms)
     asign = {}
     for cod, wkb in zip(r.COD_2022, r.geometry):
         rg = shapely.from_wkb(wkb).buffer(0)
-        areas = {c: rg.intersection(p).area for c, p in circ.items()}
-        mejor = max(areas, key=areas.get)
-        asign[cod] = mejor if areas[mejor] > 0 else None
+        cand = arbol.query(rg)
+        areas = {ids[i]: rg.intersection(geoms[i]).area for i in cand}
+        mejor = max(areas, key=areas.get) if areas else None
+        asign[cod] = mejor if mejor is not None and areas[mejor] > 0 else None
     r["circuito"] = r.COD_2022.map(asign)
     sin = r[r.circuito.isna()]
     print(f"Radios sin circuito: {len(sin)} ({sin.POB_TOT_P.sum()} personas)")
@@ -74,7 +87,7 @@ def main(censo, radios):
     out = pd.DataFrame(filas)
     out.insert(0, "poblacion", r.groupby("circuito").POB_TOT_P.sum())
     out.index.name = "circuito"
-    out.round(4).to_csv(RAIZ / "data/censo_circuitos_rio_cuarto.csv")
+    out.round(4).to_csv(sal / f"censo_circuitos{suf}.csv")
 
     # Rama de actividad (ocupados con rama codificada), agrupada, por circuito.
     grupos = {"agro": ["1", "2"], "industria": ["3", "4", "5"], "construccion": ["6"],
@@ -87,11 +100,11 @@ def main(censo, radios):
     ramas = x.dropna(subset=["grupo"]).pivot_table(index="circuito", columns="grupo", values="conteo",
                                                    aggfunc="sum", fill_value=0)
     ramas = ramas.div(ramas.sum(axis=1), axis=0)[list(grupos)]
-    ramas.round(4).to_csv(RAIZ / "data/censo_ramas_rio_cuarto.csv")
-    pd.Series(mapa, name="circuito").rename_axis("radio").to_csv(RAIZ / "data/radio_circuito_rio_cuarto.csv")
-    print(f"{len(out)} circuitos -> data/censo_circuitos_rio_cuarto.csv")
+    ramas.round(4).to_csv(sal / f"censo_ramas{suf}.csv")
+    pd.Series(mapa, name="circuito").rename_axis("radio").to_csv(sal / f"radio_circuito{suf}.csv")
+    print(f"{len(out)} circuitos -> {sal}")
     print(out.sort_values("poblacion", ascending=False).head(8).round(3).to_string())
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])
