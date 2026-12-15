@@ -73,9 +73,26 @@ Lectura honesta: el crudo es inservible, la recalibración hace casi todo el tra
 - **Test congelado:** `splits/` guarda la lista de test. Si cambia, el script corta. No se ajusta nada mirando el test.
 - **Varias semillas:** toda cifra se reporta con ensamble; nunca una corrida suelta.
 
+## Backtest real: la vara a superar
+
+`scripts/preparar_dine.py` baja a mano los CSV oficiales de la DINE (generales 2019 y 2023, recuento provisorio) a presidente en el **departamento Río Cuarto** (Córdoba, sección 13), agregado por circuito. Quedan en `data/dine_rio_cuarto_{2019,2023}.csv`.
+
+`scripts/backtest_dine.py` evalúa las líneas de base en 12 circuitos de test congelados (huella `05e08edd1f4013f0`, lista en `splits/`), con 27 de train:
+
+| Línea de base | MAE por circuito (pp) | MAE ponderado por votos (pp) |
+|---|---|---|
+| Promedio del departamento (train) | 5,80 | 3,32 |
+| Elección 2019 → 2023 (regresión en log-ratios, train) | 4,43 | 3,55 |
+
+Bloques 2023: LLA, HNP, JxC, UxP y otros. Lecciones:
+
+- La vara es baja en absoluto pero difícil de batir: el promedio del departamento ya erra 3,3 pp ponderado.
+- 2019 casi no ayuda porque 2023 reordenó el sistema de partidos. Justo ahí es donde agentes con biografías podrían agregar valor.
+- El circuito 188 tiene unos 77 mil electores: la ciudad está en pocos circuitos grandes y el resto son localidades del departamento. Dentro de un circuito las mesas van por apellido, así que no hay geografía más fina en los datos de la DINE.
+
 ## Próximos pasos
 
-1. Cargar Censo 2022 por radio y DINE 2019/2023 por circuito para Río Cuarto (`simar/datos.py`, misma interfaz que `mundo.py`).
+1. Cruzar circuitos electorales con localidades y radios del Censo 2022. Falta la cartografía de circuitos (Justicia Nacional Electoral o Justicia Electoral de Córdoba).
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
 3. Correr el backend `Claude` en 5 a 10 circuitos y medir cuánto se aleja del caso optimista.
 4. Agregar la línea de base de encuestas.
