@@ -113,9 +113,30 @@ Lectura:
 - **Contaminación:** el modelo casi seguro conoce el resultado de 2023, y la opción "gobernador de Córdoba" es muy identificable. Este número es una cota optimista.
 - La recalibración afín por bloque **empeora** con 27 circuitos de train: sobreajusta, sobre todo en "Otros". Desde ahora, aplicar o no una corrección se decide con validación cruzada en train, nunca mirando el test.
 
+## Prueba sin contaminación: legislativas 2025
+
+Diputados nacionales, octubre de 2025, departamento Río Cuarto. Los datos oficiales salen de `datos.mininterior.gob.ar`, en `data/dine_rio_cuarto_2025_diputados.csv`. Bloques: LLA, Provincias Unidas (PU), Defendamos Córdoba (DC), Fuerza Patria (FP) y otros. Mismo split por hash, con 12 circuitos de test (`splits/test_dine_rio_cuarto_2025.txt`). La corrección se elige por validación cruzada en train.
+
+La clave es comparar dos modelos. **Claude Opus 4.6 tiene corte de entrenamiento en agosto de 2025, antes de la elección, así que no conoce el resultado.** Claude Opus 5.5 (corte en junio de 2026) sí lo conoce.
+
+| Modelo, test 2025 | MAE por circuito (pp) | MAE ponderado (pp) | LLA en test (real 45,0) |
+|---|---|---|---|
+| Elección 2023 → 2025 (base) | 3,07 | **2,91** | |
+| Promedio del departamento (base) | 5,37 | 3,20 | |
+| SimAR, Opus 4.6 crudo (**sin contaminación**) | 9,36 | 7,63 | 28,4 |
+| SimAR, Opus 4.6 con corrección elegida en train (sesgo) | 5,59 | 4,09 | |
+| SimAR, Opus 5.5 crudo (contaminado) | 5,57 | 3,78 | 45,7 |
+
+Conclusiones:
+
+- **La contaminación es real y grande.** El modelo que conoce el resultado clava a LLA (45,7 contra 45,0). El que no lo conoce la subestima por 17 puntos. El buen número de 2023 era sobre todo memoria.
+- **Sin contaminación, SimAR hoy no le gana a ninguna línea de base**, ni siquiera corregido (4,09 pp contra 2,91). La corrección de sesgo estimada en train ayuda mucho, de 7,63 a 4,09, pero no alcanza.
+- El sesgo dominante del modelo limpio es **subestimar al oficialismo libertario y sobreestimar al peronismo** (DC y FP). Es el sesgo conocido de los LLM hacia posiciones más progresistas.
+- Regla para 2027: la predicción sellada tiene que hacerse con un modelo y un método **validados sin contaminación**, comparando siempre contra "elección anterior + swing".
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
 3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
-4. Validación con un evento posterior al corte de entrenamiento del modelo (p. ej. legislativas 2025), para medir sin contaminación.
+4. Atacar el sesgo pro-peronista del modelo limpio: biografías más ricas (EPH, LAPOP), anclar en la elección anterior del circuito y probar si eso le gana a la base.
 4. Agregar la línea de base de encuestas.
