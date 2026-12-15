@@ -172,6 +172,9 @@ def biografia(a: dict) -> str:
         texto += f" Trabajás en {RAMAS[a['rama']]}."
     if isinstance(a.get("voto_previo"), str):
         texto += f" En la primera vuelta presidencial de 2023 votaste {VOTO_2023[a['voto_previo']]}."
+    if isinstance(a.get("lapop"), str):  # capa 3: actitudes de un encuestado real de LAPOP 2023
+        from preparar_lapop import actitudes
+        texto += actitudes({k[3:]: v for k, v in a.items() if k.startswith("lp_")})
     return texto
 
 
@@ -310,7 +313,8 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--eleccion", choices=list(ELECCIONES), default="2023")
     ap.add_argument("--modelo", default="claude-opus-5-5")
-    ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025)")
+    ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025); "
+                    "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
@@ -341,13 +345,21 @@ def main():
         orden = sorted(comunes, key=lambda c: hashlib.sha256(f"simar-muestra-v1:{c}".encode()).hexdigest())
         comunes = pd.Index(sorted(orden[:args.muestra]))
     agentes = poblacion(censo.loc[comunes], args.por_celda, seccion=seccion)
-    if args.capas == "ancla_rama":
+    if args.capas.startswith("ancla_rama"):
         assert args.eleccion == "2025"
         ramas = pd.read_csv(ruta("data/censo_ramas_rio_cuarto.csv"), dtype={"circuito": str}).set_index("circuito")
         comunes = comunes.intersection(ramas.index)
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
+    if args.capas == "ancla_rama_lapop":
+        import preparar_lapop as L
+        don = L.donantes(L.cargar())
+        agentes = L.asignar(agentes, don)
+        extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado"]).add_prefix("lp_")
+        agentes = agentes.join(extra, on="lapop")
+        print(f"Capa LAPOP: {agentes.lapop.nunique()} encuestados distintos para {len(agentes)} agentes")
+        print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
     sufijo += f"_{args.capas}" if args.capas else ""
