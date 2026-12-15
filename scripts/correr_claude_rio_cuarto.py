@@ -104,15 +104,16 @@ VOTO_2023 = {"LLA": "al economista outsider anti-casta que terminó ganando la p
              "Otros": "a la izquierda u otra opción minoritaria"}
 
 
-def agregar_capas(agentes: pd.DataFrame, previa: pd.DataFrame, ramas: pd.DataFrame, semilla: int = 1):
+def agregar_capas(agentes: pd.DataFrame, previa: pd.DataFrame, ramas: pd.DataFrame, semilla: int = 1,
+                  minimo: float = 0.0):
     """Capa 1 (ancla): cada agente se abre en una copia por voto 2023, pesada por el resultado real
     del circuito. Capa 2 (economía): rama de actividad sorteada según el censo del circuito."""
     rng = np.random.default_rng(semilla)
     filas = []
     for a in agentes.to_dict("records"):
-        for bloque, share in previa.loc[a["circuito"]].items():
-            if share <= 0:
-                continue
+        fila = previa.loc[a["circuito"]]
+        fila = fila[fila > minimo] / fila[fila > minimo].sum()  # copias chicas se omiten y se repesa
+        for bloque, share in fila.items():
             b = dict(a, agente=f"{a['agente']}-{bloque}", voto_previo=bloque, peso=a["peso"] * share)
             if not b["jubilado"]:
                 pr = ramas.loc[a["circuito"]]
@@ -121,7 +122,22 @@ def agregar_capas(agentes: pd.DataFrame, previa: pd.DataFrame, ramas: pd.DataFra
     return pd.DataFrame(filas)
 
 
-def poblacion(censo: pd.DataFrame, por_celda: int, semilla: int = 0) -> pd.DataFrame:
+def lugar(cid: str, c: pd.Series, seccion: dict | None) -> str:
+    if seccion is None:  # departamento Río Cuarto
+        return ("la ciudad de Río Cuarto" if cid in CIUDAD else
+                "un pueblo rural del departamento Río Cuarto" if c["rural"] > 0.3 else
+                "una localidad chica del departamento Río Cuarto, Córdoba")
+    dep = str(seccion.get(cid, "")).title()
+    if dep.upper() == "CAPITAL":
+        return "la ciudad de Córdoba"
+    if c["poblacion"] > 40_000:
+        return f"una ciudad del departamento {dep}, provincia de Córdoba"
+    if c["rural"] > 0.3:
+        return f"una zona rural del departamento {dep}, provincia de Córdoba"
+    return f"una localidad del departamento {dep}, provincia de Córdoba"
+
+
+def poblacion(censo: pd.DataFrame, por_celda: int, semilla: int = 0, seccion: dict | None = None) -> pd.DataFrame:
     rng = np.random.default_rng(semilla)
     filas = []
     for cid, c in censo.iterrows():
@@ -136,9 +152,7 @@ def poblacion(censo: pd.DataFrame, por_celda: int, semilla: int = 0) -> pd.DataF
                         "sin_cobertura": bool(rng.random() < c["sin_cobertura"]),
                         "jubilado": bool(edad == "50+" and rng.random() < min(1, c["jubilados"] * 2)),
                         "peso": t[i, j] * c["poblacion"] / por_celda,
-                        "lugar": ("la ciudad de Río Cuarto" if cid in CIUDAD else
-                                  "un pueblo rural del departamento Río Cuarto" if c["rural"] > 0.3 else
-                                  "una localidad chica del departamento Río Cuarto, Córdoba"),
+                        "lugar": lugar(cid, c, seccion),
                         "nbi": c["nbi"], "desocupacion": c["desocupacion"],
                     })
     return pd.DataFrame(filas)
@@ -242,6 +256,53 @@ def elegir_correccion(sim, real, train, pesos) -> str:
     return min(["ninguno", "sesgo", "afin"], key=err)
 
 
+def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
+    """Manda lo pendiente por la Batch API, espera y agrega las respuestas al caché.
+    Si se corta, se vuelve a correr: recupera el lote guardado en <cache>.lote.json."""
+    import time
+
+    import anthropic
+    cliente = anthropic.Anthropic()
+    lote_f = cache.with_suffix(".lote.json")
+    if lote_f.exists():
+        lote = json.loads(lote_f.read_text())
+    else:
+        ops = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
+        reqs, ids = [], {}
+        for i, (a, v) in enumerate(pendientes):
+            cid = f"r{i}"
+            ids[cid] = [a["agente"], v]
+            reqs.append({"custom_id": cid, "params": {
+                "model": modelo, "max_tokens": 4000, "thinking": {"type": "adaptive"},
+                "output_config": {"effort": "low", "format": ESQUEMA},
+                "messages": [{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}]}})
+        lotes = []
+        for j in range(0, len(reqs), 10_000):
+            b = cliente.messages.batches.create(requests=reqs[j:j + 10_000])
+            lotes.append(b.id)
+            print("Lote creado:", b.id)
+        lote = {"lotes": lotes, "ids": ids}
+        lote_f.write_text(json.dumps(lote))
+    for bid in lote["lotes"]:
+        while (b := cliente.messages.batches.retrieve(bid)).processing_status != "ended":
+            print(f"  {bid}: {b.request_counts.processing} en proceso, {b.request_counts.succeeded} listas")
+            time.sleep(60)
+        with cache.open("a") as f:
+            for r in cliente.messages.batches.results(bid):
+                agente, v = lote["ids"][r.custom_id]
+                if r.result.type != "succeeded":
+                    print("  falló", r.custom_id, r.result.type)
+                    continue
+                m = r.result.message
+                if m.stop_reason == "refusal":
+                    d = {"agente": agente, "variante": v, "error": "refusal"}
+                else:
+                    d = {"agente": agente, "variante": v, "p": json.loads(next(x.text for x in m.content if x.type == "text")),
+                         "modelo": m.model, "tokens_in": m.usage.input_tokens, "tokens_out": m.usage.output_tokens}
+                f.write(json.dumps(d) + "\n")
+    lote_f.rename(lote_f.with_suffix(".hecho.json"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--variantes", type=int, default=2)
@@ -250,25 +311,42 @@ def main():
     ap.add_argument("--eleccion", choices=list(ELECCIONES), default="2023")
     ap.add_argument("--modelo", default="claude-opus-5-5")
     ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025)")
+    ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
+    ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
+    ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
     COLS = cfg["cols"]
     MAPA_OPC = dict(zip("ABCDE", COLS))
 
-    censo = pd.read_csv(RAIZ / "data/censo_circuitos_rio_cuarto.csv", dtype={"circuito": str}).set_index("circuito")
-    s23, _, votos23 = shares(RAIZ / cfg["archivo"], cfg["mapa"])  # s23 = elección objetivo
-    s19, _, votos19 = shares(RAIZ / cfg["anterior"][0], cfg["anterior"][1])  # s19 = elección anterior
+    def ruta(rel: str) -> Path:
+        """Archivos de Río Cuarto en data/, los de la provincia en data/cordoba/."""
+        if args.ambito == "rio_cuarto":
+            return RAIZ / rel
+        return RAIZ / "data/cordoba" / (Path(rel).name.replace("dine_rio_cuarto_", "dine_")
+                                        .replace("_rio_cuarto", ""))
+
+    censo = pd.read_csv(ruta("data/censo_circuitos_rio_cuarto.csv"), dtype={"circuito": str}).set_index("circuito")
+    s23, _, votos23 = shares(ruta(cfg["archivo"]), cfg["mapa"])  # s23 = elección objetivo
+    s19, _, votos19 = shares(ruta(cfg["anterior"][0]), cfg["anterior"][1])  # s19 = elección anterior
+    seccion = None
+    if args.ambito == "cordoba":
+        seccion = pd.read_csv(ruta(cfg["archivo"]), dtype={"circuito": str}).groupby("circuito")["seccion"].first().to_dict()
     s23 = s23[COLS]
     comunes = s23.index.intersection(s19.index).intersection(censo.index)
-    agentes = poblacion(censo.loc[comunes], args.por_celda)
+    comunes = comunes.intersection(censo.index[(censo["poblacion"] >= (200 if args.ambito == "cordoba" else 1)) & censo.notna().all(axis=1)])
+    agentes = poblacion(censo.loc[comunes], args.por_celda, seccion=seccion)
     if args.capas == "ancla_rama":
         assert args.eleccion == "2025"
-        ramas = pd.read_csv(RAIZ / "data/censo_ramas_rio_cuarto.csv", dtype={"circuito": str}).set_index("circuito")
-        agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas)
+        ramas = pd.read_csv(ruta("data/censo_ramas_rio_cuarto.csv"), dtype={"circuito": str}).set_index("circuito")
+        comunes = comunes.intersection(ramas.index)
+        agentes = agentes[agentes.circuito.isin(comunes)]
+        agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
+                                minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
     sufijo += f"_{args.capas}" if args.capas else ""
-    cache = RAIZ / f"data/respuestas_claude{sufijo}.jsonl"
+    cache = ruta(f"data/respuestas_claude{sufijo}.jsonl")
     cache.parent.mkdir(exist_ok=True)
     hechas = {}
     if cache.exists():
@@ -277,8 +355,20 @@ def main():
             hechas[(d["agente"], d["variante"])] = d
     pendientes = [(a, v) for a in agentes.to_dict("records") for v in range(args.variantes)
                   if (a["agente"], v) not in hechas]
-    print(f"{len(agentes)} agentes x {args.variantes} variantes; pendientes {len(pendientes)}")
-    if pendientes:
+    print(f"{len(comunes)} circuitos, {len(agentes)} agentes x {args.variantes} variantes; pendientes {len(pendientes)}")
+    pin, pout = PRECIOS[args.modelo]
+    factor = 0.5 if args.batch else 1.0
+    print(f"Costo estimado de lo pendiente: US$ {len(pendientes) * (650 * pin + 40 * pout) * factor:.2f}"
+          f"{' (Batch API)' if args.batch else ''}")
+    if args.solo_costo:
+        return
+    if pendientes and args.batch:
+        correr_batch(pendientes, cfg, args.modelo, cache, MAPA_OPC)
+        hechas = {}
+        for l in cache.read_text().splitlines():
+            d = json.loads(l)
+            hechas[(d["agente"], d["variante"])] = d
+    elif pendientes:
         import anthropic
         cliente = anthropic.Anthropic()
         with ThreadPoolExecutor(args.workers) as ex, cache.open("a") as f:
@@ -308,7 +398,7 @@ def main():
     sim = sim.div(sim.sum(axis=1), axis=0)
 
     test = sorted(split_test(list(comunes), sal="simar-rc-dine-v1"))
-    congelado = RAIZ / f"splits/test_dine_rio_cuarto{'' if args.eleccion == '2023' else '_' + args.eleccion}.txt"
+    congelado = RAIZ / f"splits/test_dine_{args.ambito}{'' if args.eleccion == '2023' else '_' + args.eleccion}.txt"
     if congelado.exists():
         assert congelado.read_text().split() == test, "cambió el test congelado"
     else:
