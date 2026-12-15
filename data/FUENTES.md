@@ -13,4 +13,4 @@ Todo agregado y anónimo. Los crudos van en `data/raw/` (ignorado por git).
 
 | Polígonos de circuitos electorales (cortes 2021 y 2025) | [tartagalensis/circuitos_electorales_AR](https://github.com/tartagalensis/circuitos_electorales_AR), CC BY 4.0. **Ya cargado**: `data/circuitos_rio_cuarto_2021.geojson` (40 circuitos, cruzan 1 a 1 con la DINE) | Cruce circuito ↔ radio censal |
 
-Pendiente: indicadores del Censo 2022 por radio. La base REDATAM de INDEC se procesa con el paquete de R `censo2022arg`; después se asigna cada radio a su circuito por intersección de polígonos.
+| Censo 2022 por radio | [source.coop/nlebovits/censo-argentino](https://source.coop/nlebovits/censo-argentino) (procesado de REDATAM INDEC; fuente de un tercero, validada contra la población total). **Ya cargado**: `data/censo_circuitos_rio_cuarto.csv` | Población sintética y regresión censal |

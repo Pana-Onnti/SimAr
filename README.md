@@ -81,18 +81,23 @@ Lectura honesta: el crudo es inservible, la recalibración hace casi todo el tra
 
 | Línea de base | MAE por circuito (pp) | MAE ponderado por votos (pp) |
 |---|---|---|
-| Promedio del departamento (train) | 5,80 | 3,32 |
+| Promedio del departamento (train) | 5,80 | **3,32** |
 | Elección 2019 → 2023 (regresión en log-ratios, train) | 4,43 | 3,55 |
+| Regresión censal 2022 (ridge, $\lambda$ por LOO en train) | 7,00 | 4,63 |
+| Censo 2022 + elección 2019 (ridge, $\lambda$ por LOO en train) | 6,36 | 3,66 |
+
+Los indicadores censales por circuito salen de `scripts/preparar_censo.py`: Censo 2022 por radio (parquets de [source.coop/nlebovits/censo-argentino](https://source.coop/nlebovits/censo-argentino), procesados de la base REDATAM del INDEC), asignando cada radio al circuito con el que comparte más área. Chequeo: la población total da 277.979, igual a la suma de radios del INDEC. Resultado en `data/censo_circuitos_rio_cuarto.csv` (edad, educación, NBI, informalidad, cobertura de salud, desocupación, jubilados, ruralidad).
 
 Bloques 2023: LLA, HNP, JxC, UxP y otros. Lecciones:
 
 - La vara es baja en absoluto pero difícil de batir: el promedio del departamento ya erra 3,3 pp ponderado.
 - 2019 casi no ayuda porque 2023 reordenó el sistema de partidos. Justo ahí es donde agentes con biografías podrían agregar valor.
+- Con solo 27 circuitos de train, la regresión censal sobreajusta y **no le gana al promedio**. Una capa censal "a lo bruto" no pasa la regla del proyecto. Los agentes tienen que usar el censo de otra forma (como biografías y pesos), no como regresión.
 - El circuito 188 tiene unos 77 mil electores: la ciudad está en pocos circuitos grandes y el resto son localidades del departamento. Dentro de un circuito las mesas van por apellido, así que no hay geografía más fina en los datos de la DINE.
 
 ## Próximos pasos
 
-1. Bajar indicadores del Censo 2022 por radio (REDATAM) y asignarlos a los 40 circuitos con los polígonos de `data/circuitos_rio_cuarto_2021.geojson`.
+1. Conectar `data/censo_circuitos_rio_cuarto.csv` a la población sintética de los agentes (reemplaza a `mundo.py`).
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
 3. Correr el backend `Claude` en 5 a 10 circuitos y medir cuánto se aleja del caso optimista.
 4. Agregar la línea de base de encuestas.
