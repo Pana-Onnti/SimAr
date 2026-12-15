@@ -152,9 +152,26 @@ Mismo test congelado. Cada capa se queda solo si baja el error.
 - Aun anclado en su voto de 2023, el modelo hace que muchos votantes de LLA "se vayan". El sesgo del modelo sigue ahí, aunque más chico.
 - Todavía no le ganamos a "elección anterior" (3,51 contra 2,91).
 
+## Muestra provincial: 150 circuitos de Córdoba (2025, Opus 4.6)
+
+Datos de toda la provincia en `data/cordoba/`: unos 590 circuitos con censo, DINE 2019, 2023 y 2025, y ramas de actividad. La población asignada da 3.812.064, el 99,2% del total del INDEC. Se sortearon 150 circuitos por hash y quedaron 108 de train y 42 de test (`splits/test_dine_cordoba_2025_m150.txt`). Se descartaron 5 circuitos sin votos válidos antes de congelar el test. Se usaron las capas 1 y 2 (voto 2023 y rama de actividad): 3.582 llamadas por la Batch API, unos US$ 8,40. Comando: `--ambito cordoba --muestra 150 --batch`.
+
+| Modelo, test de 42 circuitos | MAE por circuito (pp) | MAE ponderado (pp) |
+|---|---|---|
+| Promedio de la muestra (base) | 5,81 | 3,67 |
+| Elección 2023 → 2025 (base) | **4,53** | 3,41 |
+| SimAR crudo | 7,47 | 7,16 |
+| **SimAR con corrección elegida en train (afín)** | 4,93 | **3,26** |
+| SimAR + nivel de encuestas | 7,85 | 7,59 |
+
+- Con 108 circuitos de train, la validación cruzada elige la corrección **afín**, que con 27 sobreajustaba. Total en test: real LLA 40,5 · PU 31,8 · DC 8,3. SimAR corregido: 39,4 · 32,3 · 8,4.
+- **Empate estadístico con la mejor base.** SimAR corregido menos "elección anterior" da $-0{,}15$ pp ponderado, con IC 95% bootstrap pareado de $[-0{,}82;\ 0{,}68]$. Gana en circuitos grandes y pierde en los chicos.
+- El modelo crudo sigue muy sesgado (LLA 26 contra 40,5). Lo que lo arregla es la corrección estimada en train, no los agentes solos.
+- Las encuestas vuelven a empeorar el resultado.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
 3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
-4. Ampliar a toda la provincia de Córdoba (unos 600 circuitos) para tener poder estadístico, y seguir atacando el sesgo del modelo limpio (LAPOP, preguntas de transición de voto).
+4. Para separar SimAR de la base hace falta más test: correr toda la provincia (unos US$ 28 en lote) o combinar SimAR con la base (ensamble) y ver si el ensamble le gana a las dos.
 4. Agregar la línea de base de encuestas.

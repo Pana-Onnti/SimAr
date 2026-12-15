@@ -313,6 +313,7 @@ def main():
     ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025)")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
+    ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
@@ -335,6 +336,10 @@ def main():
     s23 = s23[COLS]
     comunes = s23.index.intersection(s19.index).intersection(censo.index)
     comunes = comunes.intersection(censo.index[(censo["poblacion"] >= (200 if args.ambito == "cordoba" else 1)) & censo.notna().all(axis=1)])
+    if args.muestra:
+        import hashlib
+        orden = sorted(comunes, key=lambda c: hashlib.sha256(f"simar-muestra-v1:{c}".encode()).hexdigest())
+        comunes = pd.Index(sorted(orden[:args.muestra]))
     agentes = poblacion(censo.loc[comunes], args.por_celda, seccion=seccion)
     if args.capas == "ancla_rama":
         assert args.eleccion == "2025"
@@ -346,6 +351,7 @@ def main():
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
     sufijo += f"_{args.capas}" if args.capas else ""
+    sufijo += f"_m{args.muestra}" if args.muestra else ""
     cache = ruta(f"data/respuestas_claude{sufijo}.jsonl")
     cache.parent.mkdir(exist_ok=True)
     hechas = {}
@@ -397,8 +403,12 @@ def main():
     sim = A[COLS].mul(A["peso"], axis=0).groupby(A["circuito"]).sum()
     sim = sim.div(sim.sum(axis=1), axis=0)
 
+    comunes = comunes.intersection(sim.index)  # circuitos sin agentes (p. ej. sin votos en la elección previa)
+    validos = s23.notna().all(axis=1) & (votos23 > 0)
+    comunes = comunes[validos.reindex(comunes).fillna(False).to_numpy() & s19.reindex(comunes).notna().all(axis=1).to_numpy()]
     test = sorted(split_test(list(comunes), sal="simar-rc-dine-v1"))
-    congelado = RAIZ / f"splits/test_dine_{args.ambito}{'' if args.eleccion == '2023' else '_' + args.eleccion}.txt"
+    congelado = RAIZ / (f"splits/test_dine_{args.ambito}{'' if args.eleccion == '2023' else '_' + args.eleccion}"
+                        f"{f'_m{args.muestra}' if args.muestra else ''}.txt")
     if congelado.exists():
         assert congelado.read_text().split() == test, "cambió el test congelado"
     else:
@@ -436,6 +446,20 @@ def main():
     print(f"\nElección {args.eleccion}, modelo {args.modelo}. Test congelado ({len(test)} circuitos):")
     print(tabla.round(2).to_string())
     total = lambda p: (p[COLS].mul(w, axis=0).sum() / w.sum() * 100).round(1)  # noqa: E731
+    # ¿La diferencia contra la línea de base es más que ruido? Bootstrap pareado sobre circuitos de test.
+    def errs(p):
+        return ((p.loc[test, COLS] - s23.loc[test, COLS]).abs().mean(axis=1) * 100).to_numpy()
+    e_sim = errs(preds[f"SimAR con corrección elegida en train ({modo})"])
+    e_base = errs(preds["Elección anterior -> objetivo (base)"])
+    rng = np.random.default_rng(0)
+    ww = w.to_numpy()
+    difs = []
+    for _ in range(2000):
+        i = rng.integers(0, len(test), len(test))
+        difs.append(np.average(e_sim[i], weights=ww[i]) - np.average(e_base[i], weights=ww[i]))
+    lo, hi = np.percentile(difs, [2.5, 97.5])
+    print(f"\nSimAR corregido menos 'elección anterior' (pp ponderado): {np.average(e_sim, weights=ww) - np.average(e_base, weights=ww):.2f}, "
+          f"IC95% bootstrap [{lo:.2f}, {hi:.2f}]")
     print("\nTotal en test, real vs SimAR crudo vs recalibrado:")
     print(pd.DataFrame({"real": total(s23.loc[test]), "crudo": total(preds["SimAR crudo (Claude)"]),
                         "recalibrado": total(preds["SimAR recalibrado en train"])}).to_string())
