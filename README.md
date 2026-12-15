@@ -169,6 +169,25 @@ Datos de toda la provincia en `data/cordoba/`: unos 590 circuitos con censo, DIN
 - El modelo crudo sigue muy sesgado (LLA 26 contra 40,5). Lo que lo arregla es la corrección estimada en train, no los agentes solos.
 - Las encuestas vuelven a empeorar el resultado.
 
+### ¿La corrección es estable? (chequeo gratis, `scripts/estabilidad_correccion.py`)
+
+Partimos los circuitos de train en dos mitades por hash, estimamos la corrección en una y la aplicamos en la otra. El test congelado no se toca.
+
+| Bloque | $(a, b)$ en la mitad A | $(a, b)$ en la mitad B |
+|---|---|---|
+| LLA | 1,06 / +0,55 | 1,36 / +0,42 |
+| PU | 6,96 / −4,79 | 9,20 / −6,68 |
+| DC | 0,97 / −0,35 | 0,27 / −0,60 |
+| FP | 2,32 / +0,34 | 1,58 / +0,06 |
+| Otros | 1,86 / +0,61 | 2,15 / +0,50 |
+
+Error ponderado en la otra mitad: sin corrección 7,8 pp, solo sesgo 4,2 a 5,1 pp, afín 2,6 a 3,7 pp.
+
+- El sesgo antilibertario ($b_{LLA} \approx +0{,}5$) es estable entre regiones. Es candidato a sobrevivir en el tiempo.
+- El modelo aplana sistemáticamente a PU ($a \gg 1$ en ambas mitades). Es estable pero con mucha amplificación, así que es frágil.
+- La pendiente de DC no es estable (0,97 contra 0,27).
+- Esto mide estabilidad **entre regiones**, no **en el tiempo**. La prueba temporal real son las elecciones limpias que haya antes de octubre de 2027.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
