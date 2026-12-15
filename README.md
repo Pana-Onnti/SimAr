@@ -1,0 +1,81 @@
+# SimAR · POC Río Cuarto
+
+Prueba de concepto de la tubería de SimAR: población sintética → agentes generativos → agregación → corrección de sesgo → evaluación contra un test congelado y contra líneas de base.
+
+> **Importante:** por ahora corre sobre un **mundo sintético** con "verdad" conocida. Los números de abajo prueban que la tubería funciona, no que SimAR prediga Río Cuarto. El paso siguiente es enchufar datos reales (ver [`data/FUENTES.md`](data/FUENTES.md)).
+
+## Cómo correrla
+
+```bash
+pip install numpy pandas pytest
+python -m pytest -q tests
+python scripts/correr_poc.py                       # backend simulado, sin costo
+pip install anthropic && export ANTHROPIC_API_KEY=...
+python scripts/correr_poc.py --backend claude --circuitos 8   # API real, empezá chico
+```
+
+## Qué hace cada pieza
+
+| Módulo | Qué hace |
+|---|---|
+| `simar/mundo.py` | Genera circuitos con marginales censales y resultados "verdaderos" (objetivo y elección anterior). Se reemplaza por datos reales. |
+| `simar/poblacion.py` | IPF (raking) para pasar de marginales a una tabla conjunta por circuito, y muestreo estratificado de agentes con su peso censal. |
+| `simar/agentes.py` | Biografía del agente, prompt **ciego de partidos** (bloques A/B/C descriptos por plataforma), dos variantes de prompt, ensamble de semillas. Backend `SimuladoSesgado` (LLM de mentira con sesgos conocidos) o `Claude` (API real). |
+| `simar/evaluacion.py` | Split de test por hash y congelado, post-estratificación, recalibración estimada solo en train, líneas de base y métricas. |
+
+## Cómo medimos (benchmarks)
+
+Tres niveles, de más barato a más caro:
+
+1. **Distribuciones.** Los agentes tienen que reproducir distribuciones conocidas del aglomerado: EPH (ingresos, empleo, informalidad) y LAPOP (confianza, ideología). Métrica: distancia entre distribuciones (p. ej. Jensen–Shannon) por subgrupo.
+2. **Shocks.** Ante un shock (devaluación, salto de inflación), la reacción agregada de los agentes tiene que seguir la dirección y magnitud de las series reales: Índice de Confianza en el Gobierno de UTDT y expectativas del REM del BCRA.
+3. **Backtest electoral por circuito.** Resultados DINE 2019 y 2023 por circuito. Es lo que implementa esta POC.
+
+Para el nivel 3, el modelo tiene que ganarle a las líneas de base, no solo "dar parecido":
+
+- **Elección anterior + swing uniforme** (la más difícil de batir).
+- **Regresión censal** (ridge sobre covariables del circuito).
+- **Promedio de encuestas** (pendiente: necesita encuestas reales).
+- **Ingenua** (1/3 cada bloque), solo como piso.
+
+Métricas: MAE y RMSE en puntos porcentuales por circuito, error del total de la ciudad, log-score y % de circuitos con ganador correcto.
+
+**Regla del proyecto:** una capa nueva se queda solo si baja el error fuera de muestra.
+
+## Cómo sacamos el sesgo
+
+Los LLM tienden a dos sesgos medibles: **comprimen** la varianza (todos los agentes opinan parecido) y se **inclinan** hacia ciertas posiciones. La POC los ataca en capas:
+
+1. **Biografías ricas.** Cuanto más contexto real tiene el agente, menos rellena con el estereotipo del modelo.
+2. **Ciego de partidos.** El agente ve plataformas, no nombres. Reduce la contaminación por lo que el modelo "sabe" de los partidos y de 2023.
+3. **Ensamble.** Promedio sobre semillas y variantes de prompt, para que el resultado no dependa de una redacción.
+4. **Post-estratificación.** Cada agente pesa según la celda censal que representa.
+5. **Recalibración, estimada solo en train.** Ajuste afín en log-ratios: $z_{\text{real},k} \approx a_k \, z_{\text{sim},k} + b_k$, donde $z_k = \log(p_k / p_C)$. El coeficiente $a_k > 1$ deshace la compresión y $b_k$ la inclinación.
+
+## Resultado en el mundo sintético
+
+21 circuitos de test congelados (huella `7aa5c75ee383fd05`), 39 de train:
+
+| Modelo | MAE por circuito (pp) | Error total ciudad (pp) |
+|---|---|---|
+| SimAR crudo, 3 semillas | 15,17 | 21,08 |
+| **SimAR recalibrado, 3 semillas** | **1,64** | **0,11** |
+| SimAR recalibrado, 1 semilla | 2,32 | 0,11 |
+| Elección anterior + swing | 1,93 | 1,71 |
+| Regresión censal | 3,76 | 1,08 |
+| Ingenua | 22,74 | 33,94 |
+
+Lectura honesta: el crudo es inservible, la recalibración hace casi todo el trabajo y el ensamble suma algo. Pero es un caso **optimista**, porque el LLM simulado conoce los efectos locales verdaderos y su sesgo es exactamente del tipo que corrige la recalibración. Con un LLM real hay que esperar bastante menos.
+
+## Trampas que vigilamos
+
+- **Contaminación:** el LLM probablemente vio los resultados de 2023. El backtest con 2023 sirve como chequeo, no como prueba. La validación de verdad es 2027 (predicción sellada antes de la veda) o eventos posteriores al corte de entrenamiento del modelo.
+- **Test congelado:** `splits/` guarda la lista de test. Si cambia, el script corta. No se ajusta nada mirando el test.
+- **Varias semillas:** toda cifra se reporta con ensamble; nunca una corrida suelta.
+
+## Próximos pasos
+
+1. Cargar Censo 2022 por radio y DINE 2019/2023 por circuito para Río Cuarto (`simar/datos.py`, misma interfaz que `mundo.py`).
+2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
+3. Correr el backend `Claude` en 5 a 10 circuitos y medir cuánto se aleja del caso optimista.
+4. Agregar la línea de base de encuestas.
