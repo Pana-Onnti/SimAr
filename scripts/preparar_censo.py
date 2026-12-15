@@ -75,6 +75,20 @@ def main(censo, radios):
     out.insert(0, "poblacion", r.groupby("circuito").POB_TOT_P.sum())
     out.index.name = "circuito"
     out.round(4).to_csv(RAIZ / "data/censo_circuitos_rio_cuarto.csv")
+
+    # Rama de actividad (ocupados con rama codificada), agrupada, por circuito.
+    grupos = {"agro": ["1", "2"], "industria": ["3", "4", "5"], "construccion": ["6"],
+              "comercio": ["7", "9"], "transporte": ["8"], "estado": ["15"],
+              "educacion_salud": ["16", "17"], "servicios": ["10", "11", "12", "13", "14", "18", "19", "21"],
+              "domestico": ["20"]}
+    x = d[d.codigo_variable == "PERSONA_LETRA"].copy()
+    x["circuito"] = x.id_geo.astype(str).map(mapa)
+    x["grupo"] = x.valor_categoria.astype(str).map({c: g for g, cs in grupos.items() for c in cs})
+    ramas = x.dropna(subset=["grupo"]).pivot_table(index="circuito", columns="grupo", values="conteo",
+                                                   aggfunc="sum", fill_value=0)
+    ramas = ramas.div(ramas.sum(axis=1), axis=0)[list(grupos)]
+    ramas.round(4).to_csv(RAIZ / "data/censo_ramas_rio_cuarto.csv")
+    pd.Series(mapa, name="circuito").rename_axis("radio").to_csv(RAIZ / "data/radio_circuito_rio_cuarto.csv")
     print(f"{len(out)} circuitos -> data/censo_circuitos_rio_cuarto.csv")
     print(out.sort_values("poblacion", ascending=False).head(8).round(3).to_string())
 

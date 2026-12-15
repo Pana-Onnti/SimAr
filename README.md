@@ -134,9 +134,27 @@ Conclusiones:
 - El sesgo dominante del modelo limpio es **subestimar al oficialismo libertario y sobreestimar al peronismo** (DC y FP). Es el sesgo conocido de los LLM hacia posiciones más progresistas.
 - Regla para 2027: la predicción sellada tiene que hacerse con un modelo y un método **validados sin contaminación**, comparando siempre contra "elección anterior + swing".
 
+## Capas sobre el modelo limpio (Opus 4.6, 2025)
+
+Mismo test congelado. Cada capa se queda solo si baja el error.
+
+| Variante | Crudo (pp pond.) | Con corrección elegida en train (pp pond.) |
+|---|---|---|
+| Base: elección 2023 → 2025 | | **2,91** |
+| Base: promedio del departamento | | 3,20 |
+| SimAR sin capas | 7,63 | 4,09 |
+| **+ capa 1, voto 2023 del agente, y capa 2, rama de actividad del censo** | 6,85 | **3,51** |
+| + capa 3, nivel de encuestas provinciales (sobre sin capas) | 7,86 | |
+| + capa 3 (sobre capas 1 y 2) | 7,33 | |
+
+- **Capas 1 y 2 se quedan:** bajan el error de 4,09 a 3,51. Cada agente se abre en una copia por voto 2023, pesada por el resultado real del circuito, así no hay ruido de muestreo. La rama de actividad se sortea según el censo. Fueron 1.122 llamadas por unos US$ 4,80, cacheadas en `data/respuestas_claude_2025_claude-opus-4-6_ancla_rama.jsonl`.
+- **La capa 3 se descarta:** las encuestas previas (Delfos, Comparativa y Atlas Intel, en `data/encuestas_cordoba_2025.csv`) daban LLA 22-34% y PU arriba. El resultado real fue LLA 42% en la provincia. Calibrar a encuestas que fallaron empeora todo.
+- Aun anclado en su voto de 2023, el modelo hace que muchos votantes de LLA "se vayan". El sesgo del modelo sigue ahí, aunque más chico.
+- Todavía no le ganamos a "elección anterior" (3,51 contra 2,91).
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
 3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
-4. Atacar el sesgo pro-peronista del modelo limpio: biografías más ricas (EPH, LAPOP), anclar en la elección anterior del circuito y probar si eso le gana a la base.
+4. Ampliar a toda la provincia de Córdoba (unos 600 circuitos) para tener poder estadístico, y seguir atacando el sesgo del modelo limpio (LAPOP, preguntas de transición de voto).
 4. Agregar la línea de base de encuestas.

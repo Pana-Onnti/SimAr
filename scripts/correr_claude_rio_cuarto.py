@@ -94,6 +94,33 @@ ESQUEMA = {
 PRECIOS = {"claude-opus-5-5": (4e-6, 20e-6), "claude-opus-4-6": (5e-6, 25e-6), "claude-sonnet-5-5": (2e-6, 10e-6)}
 
 
+RAMAS = {"agro": "el campo (agricultura o ganadería)", "industria": "la industria", "construccion": "la construcción",
+         "comercio": "el comercio o la gastronomía", "transporte": "el transporte o la logística",
+         "estado": "la administración pública", "educacion_salud": "la educación o la salud",
+         "servicios": "servicios profesionales o financieros", "domestico": "el servicio doméstico o changas en hogares"}
+VOTO_2023 = {"LLA": "al economista outsider anti-casta que terminó ganando la presidencia",
+             "HNP": "al entonces gobernador de Córdoba", "JxC": "a la candidata de la oposición de centroderecha",
+             "UxP": "al ministro de Economía del gobierno peronista de ese momento",
+             "Otros": "a la izquierda u otra opción minoritaria"}
+
+
+def agregar_capas(agentes: pd.DataFrame, previa: pd.DataFrame, ramas: pd.DataFrame, semilla: int = 1):
+    """Capa 1 (ancla): cada agente se abre en una copia por voto 2023, pesada por el resultado real
+    del circuito. Capa 2 (economía): rama de actividad sorteada según el censo del circuito."""
+    rng = np.random.default_rng(semilla)
+    filas = []
+    for a in agentes.to_dict("records"):
+        for bloque, share in previa.loc[a["circuito"]].items():
+            if share <= 0:
+                continue
+            b = dict(a, agente=f"{a['agente']}-{bloque}", voto_previo=bloque, peso=a["peso"] * share)
+            if not b["jubilado"]:
+                pr = ramas.loc[a["circuito"]]
+                b["rama"] = rng.choice(pr.index, p=pr.to_numpy() / pr.sum())
+            filas.append(b)
+    return pd.DataFrame(filas)
+
+
 def poblacion(censo: pd.DataFrame, por_celda: int, semilla: int = 0) -> pd.DataFrame:
     rng = np.random.default_rng(semilla)
     filas = []
@@ -125,8 +152,13 @@ def biografia(a: dict) -> str:
     salud = "no tenés obra social ni prepaga" if a["sin_cobertura"] else "tenés obra social o prepaga"
     barrio = (f"En tu zona el {a['nbi']*100:.0f}% de los hogares tiene necesidades básicas insatisfechas "
               f"y la desocupación es del {a['desocupacion']*100:.0f}%.")
-    return (f"una persona de {EDADES[a['edad']]} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
-            f"y {salud}. {barrio}")
+    texto = (f"una persona de {EDADES[a['edad']]} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
+             f"y {salud}. {barrio}")
+    if isinstance(a.get("rama"), str):
+        texto += f" Trabajás en {RAMAS[a['rama']]}."
+    if isinstance(a.get("voto_previo"), str):
+        texto += f" En la primera vuelta presidencial de 2023 votaste {VOTO_2023[a['voto_previo']]}."
+    return texto
 
 
 def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
@@ -167,6 +199,37 @@ def recalibrar(sim: pd.DataFrame, real: pd.DataFrame, train, modo: str = "afin")
     return e.div(e.sum(axis=1), axis=0)
 
 
+def nivel_encuestas(s_prev: pd.DataFrame, votos_prev: pd.Series, prov_prev: dict) -> pd.Series:
+    """Capa 3: nivel del departamento según el promedio de encuestas provinciales previas a la elección,
+    ajustado por cuánto se apartó el departamento de la provincia en 2023 (todo información pre-elección)."""
+    e = pd.read_csv(RAIZ / "data/encuestas_cordoba_2025.csv")
+    cols = ["LLA", "PU", "DC", "FP", "Otros"]
+    e[cols] = e[cols].apply(lambda c: c.fillna(c.mean()))
+    prom = e[cols].div(e[cols].sum(axis=1), axis=0).mean()
+    dep = s_prev.mul(votos_prev, axis=0).sum() / votos_prev.sum()
+    ratio = {"LLA": dep["LLA"] / prov_prev["LLA"], "PU": dep["HNP"] / prov_prev["HNP"],
+             "DC": dep["UxP"] / prov_prev["UxP"], "FP": dep["UxP"] / prov_prev["UxP"],
+             "Otros": (dep["JxC"] + dep["Otros"]) / (prov_prev["JxC"] + prov_prev["Otros"])}
+    t = prom * pd.Series(ratio)
+    return t / t.sum()
+
+
+def calibrar_nivel(sim: pd.DataFrame, objetivo: pd.Series, pesos: pd.Series, iter_: int = 50) -> pd.DataFrame:
+    """Corre cada bloque en log hasta que el total ponderado del departamento iguale al objetivo."""
+    lp = np.log(sim.clip(1e-4))
+    for _ in range(iter_):
+        p = np.exp(lp.sub(lp.max(axis=1), axis=0))
+        p = p.div(p.sum(axis=1), axis=0)
+        tot = p.mul(pesos.loc[p.index], axis=0).sum() / pesos.loc[p.index].sum()
+        lp = lp + np.log(objetivo[sim.columns] / tot)
+    p = np.exp(lp.sub(lp.max(axis=1), axis=0))
+    return p.div(p.sum(axis=1), axis=0)
+
+
+# Córdoba provincia, presidente 2023 (generales, votos positivos), de los CSV de la DINE.
+PROV_CBA_2023 = {"LLA": 0.3355, "HNP": 0.2901, "JxC": 0.2263, "UxP": 0.1342, "Otros": 0.0139}
+
+
 def elegir_correccion(sim, real, train, pesos) -> str:
     """Validación cruzada dejando un circuito afuera, solo dentro de train."""
     def err(modo):
@@ -186,6 +249,7 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--eleccion", choices=list(ELECCIONES), default="2023")
     ap.add_argument("--modelo", default="claude-opus-5-5")
+    ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025)")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
     COLS = cfg["cols"]
@@ -193,12 +257,17 @@ def main():
 
     censo = pd.read_csv(RAIZ / "data/censo_circuitos_rio_cuarto.csv", dtype={"circuito": str}).set_index("circuito")
     s23, _, votos23 = shares(RAIZ / cfg["archivo"], cfg["mapa"])  # s23 = elección objetivo
-    s19, _, _ = shares(RAIZ / cfg["anterior"][0], cfg["anterior"][1])  # s19 = elección anterior
+    s19, _, votos19 = shares(RAIZ / cfg["anterior"][0], cfg["anterior"][1])  # s19 = elección anterior
     s23 = s23[COLS]
     comunes = s23.index.intersection(s19.index).intersection(censo.index)
     agentes = poblacion(censo.loc[comunes], args.por_celda)
+    if args.capas == "ancla_rama":
+        assert args.eleccion == "2025"
+        ramas = pd.read_csv(RAIZ / "data/censo_ramas_rio_cuarto.csv", dtype={"circuito": str}).set_index("circuito")
+        agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas)
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
+    sufijo += f"_{args.capas}" if args.capas else ""
     cache = RAIZ / f"data/respuestas_claude{sufijo}.jsonl"
     cache.parent.mkdir(exist_ok=True)
     hechas = {}
@@ -255,6 +324,11 @@ def main():
         "SimAR recalibrado en train": recalibrar(sim, s23, train).loc[test],
         f"SimAR con corrección elegida en train ({modo})": recalibrar(sim, s23, train, modo).loc[test],
     }
+    if args.eleccion == "2025":
+        obj = nivel_encuestas(s19.loc[comunes, ELECCIONES["2023"]["cols"]], votos19.loc[comunes], PROV_CBA_2023)
+        print("Nivel del departamento según encuestas (%):", (obj * 100).round(1).to_dict())
+        preds["Encuestas solas, mismo nivel en todos los circuitos (base)"] = pd.DataFrame([obj[COLS]] * len(test), index=test)
+        preds["SimAR + nivel de encuestas"] = calibrar_nivel(sim, obj, votos19).loc[test]
     # Elección anterior -> objetivo, regresión en log-ratios (ridge, lambda por LOO en train).
     from backtest_dine import elegir_lambda, log_ratio, desde_lr
     ant_cols = list(s19.columns)
