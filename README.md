@@ -188,6 +188,29 @@ Error ponderado en la otra mitad: sin corrección 7,8 pp, solo sesgo 4,2 a 5,1 p
 - La pendiente de DC no es estable (0,97 contra 0,27).
 - Esto mide estabilidad **entre regiones**, no **en el tiempo**. La prueba temporal real son las elecciones limpias que haya antes de octubre de 2027.
 
+## Capa LAPOP: actitudes de encuestados reales (piloto, Río Cuarto 2025, Opus 4.6)
+
+`--capas ancla_rama_lapop`. A cada uno de los 1.122 agentes de la corrida con voto 2023 + rama se le asigna un
+encuestado real del Barómetro de las Américas Argentina 2023 (región Pampeana, 546 casos, campo may-jul 2023,
+antes de las PASO). Se elige con la misma franja de edad y el mismo nivel educativo, y con una postura frente al
+gobierno de 2023 coherente con su voto. La biografía suma ideología, aprobación del gobierno, evaluación económica,
+confianza en partidos, apoyo a la redistribución y si recibía un plan. El microdato no está en el repo (licencia):
+ver `data/FUENTES.md`.
+
+| Error ponderado en test (12 circuitos) | Sin LAPOP | Con LAPOP |
+|---|---|---|
+| SimAR crudo | 6,85 | **8,04** |
+| SimAR con corrección elegida en train (sesgo) | 3,51 | 3,52 |
+| Elección anterior → 2025 (base) | 2,91 | 2,91 |
+
+**Se descarta.** Empeora el error crudo en 1,2 pp y, con corrección, queda igual. Las actitudes de 2023 (pesimismo
+económico, desconfianza y apoyo a la redistribución, que eran casi universales) empujan a los agentes hacia el
+peronismo: entre los que votaron a LLA en 2023, la probabilidad media de repetir baja de 45% a 40%. Además, LAPOP
+solo distingue oficialismo y oposición, así que los votantes de LLA y de JxC comparten donantes. Costó ~US$ 3,65
+(Batch).
+
+These data were supplied by LAPOP Lab at Vanderbilt University, which takes no responsibility for any interpretation of the data.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
