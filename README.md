@@ -95,9 +95,27 @@ Bloques 2023: LLA, HNP, JxC, UxP y otros. Lecciones:
 - Con solo 27 circuitos de train, la regresión censal sobreajusta y **no le gana al promedio**. Una capa censal "a lo bruto" no pasa la regla del proyecto. Los agentes tienen que usar el censo de otra forma (como biografías y pesos), no como regresión.
 - El circuito 188 tiene unos 77 mil electores: la ciudad está en pocos circuitos grandes y el resto son localidades del departamento. Dentro de un circuito las mesas van por apellido, así que no hay geografía más fina en los datos de la DINE.
 
+## Primera corrida real con Claude
+
+`scripts/correr_claude_rio_cuarto.py` arma 468 agentes (39 circuitos × 6 celdas de edad y educación × 2), con biografías sacadas del Censo 2022 del circuito: lugar, educación, trabajo registrado o informal, cobertura de salud, NBI y desocupación de la zona. Cada agente responde con `claude-opus-5-5` (esfuerzo `low`, salida estructurada) en dos variantes de prompt, **ciego de partidos**: ve plataformas, no nombres. Después se post-estratifica con pesos censales. Fueron 936 llamadas, sin rechazos, por unos US$ 3,50. Las respuestas quedan en `data/respuestas_claude.jsonl`, así que la corrida se reproduce sin volver a pagar.
+
+| Modelo, mismo test congelado | MAE por circuito (pp) | MAE ponderado (pp) |
+|---|---|---|
+| Promedio del departamento (base) | 5,80 | **3,32** |
+| **SimAR crudo (Claude)** | 5,99 | 3,44 |
+| SimAR recalibrado en train | 7,26 | 5,20 |
+
+Total en los circuitos de test (%): real LLA 38,1 · HNP 24,9 · JxC 24,3 · UxP 11,7. SimAR crudo: 40,6 · 26,0 · 20,9 · 9,5.
+
+Lectura:
+
+- Sin ver ningún resultado, los agentes quedan a 0,1 pp de la mejor línea de base y reproducen el orden y el tamaño de los bloques. Es prometedor, pero **todavía no le ganan**.
+- **Contaminación:** el modelo casi seguro conoce el resultado de 2023, y la opción "gobernador de Córdoba" es muy identificable. Este número es una cota optimista.
+- La recalibración afín por bloque **empeora** con 27 circuitos de train: sobreajusta, sobre todo en "Otros". Desde ahora, aplicar o no una corrección se decide con validación cruzada en train, nunca mirando el test.
+
 ## Próximos pasos
 
-1. Conectar `data/censo_circuitos_rio_cuarto.csv` a la población sintética de los agentes (reemplaza a `mundo.py`).
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
-3. Correr el backend `Claude` en 5 a 10 circuitos y medir cuánto se aleja del caso optimista.
+3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
+4. Validación con un evento posterior al corte de entrenamiento del modelo (p. ej. legislativas 2025), para medir sin contaminación.
 4. Agregar la línea de base de encuestas.
