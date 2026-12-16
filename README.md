@@ -240,6 +240,22 @@ dentro del ruido. Sigue sin ganarle a la base. Costó ~US$ 2,60 (Batch).
 La mejora del crudo se sostiene: −1,35 pp, y sin ponderar baja de 7,47 a 6,42. LLA crudo en test sube de 26% a 30%
 (real 40,5%). Corregida, empata con la base: +0,06 pp, IC95% [−0,52; 0,74]. Costó ~US$ 8,30 (Batch).
 
+### Contexto de campaña previo a la veda (`--capas ancla_rama_swing_ctx`, Córdoba m150)
+
+Se suma a la consigna swing un párrafo con hechos públicos anteriores al 26/10/2025, sin nombres: la derrota del
+oficialismo en Buenos Aires en septiembre, la tensión cambiaria, el apoyo financiero de EE.UU. y la polarización.
+
+| Error ponderado en test (42) | Swing | Swing + contexto |
+|---|---|---|
+| SimAR crudo | 5,81 | **6,65** |
+| SimAR corregido (afín) | 3,47 | 4,12 |
+
+**Se descarta.** A nivel agente casi no cambia nada: los que votaron a LLA en 2023 repiten un 52% (53% sin contexto) y
+los de JxC van a LLA un 38% (40%). El modelo no hace la lectura de voto útil antiperonista. El diagnóstico que deja es
+otro: **las probabilidades del agente son demasiado planas**. Nunca pasan de ~55% para su propio voto y reparten
+~15% a "Otros", mientras que en la realidad la fidelidad fue mucho mayor. Costó ~US$ 14 (Batch): el contexto
+casi triplicó los tokens de salida, y lo había estimado en 8.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

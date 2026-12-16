@@ -75,6 +75,17 @@ VARIANTES_SWING_2025 = [
     "probabilidad de que vote cada opción (suman 1).",
 ]
 
+# Contexto de campaña: solo hechos públicos antes de la veda del 26/10/2025, contados sin nombres y con las dos lecturas.
+CONTEXTO_CAMPANA_2025 = (
+    "Contexto de la campaña, tal como se conocía antes de votar: en septiembre, en la elección de la provincia de "
+    "Buenos Aires, el peronismo le ganó al gobierno nacional por más de 13 puntos. Después hubo nervios en los "
+    "mercados y presión sobre el dólar, y el gobierno de Estados Unidos anunció un fuerte apoyo financiero a la "
+    "Argentina, dejando entender que dependía de que el rumbo económico siguiera. La campaña quedó muy polarizada: "
+    "para muchos la elección era un sí o un no al gobierno nacional. El oficialismo la planteó como seguir con el "
+    "cambio o volver al pasado; la oposición peronista, como un freno al ajuste. Las listas del medio quedaron "
+    "apretadas entre los dos polos."
+)
+
 ELECCIONES = {
     "2023": {"cols": ["LLA", "HNP", "JxC", "UxP", "Otros"], "opciones": OPCIONES_2023,
              "archivo": "data/dine_rio_cuarto_2023.csv", "mapa": B23,
@@ -363,9 +374,14 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
-    if args.capas == "ancla_rama_swing":
-        cfg = dict(cfg, variantes=VARIANTES_SWING_2025)
+    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx"):
+        vs = VARIANTES_SWING_2025
+        if args.capas.endswith("_ctx"):
+            vs = [v.replace("\n\nOpciones en Córdoba:", " " + CONTEXTO_CAMPANA_2025 + "\n\nOpciones en Córdoba:") for v in vs]
+        cfg = dict(cfg, variantes=vs)
         args.variantes = 1
+    if args.capas.endswith("_ctx"):
+        print("Consigna:", cfg["variantes"][0][:900])
     if args.capas == "ancla_rama_lapop":
         import preparar_lapop as L
         don = L.donantes(L.cargar())
