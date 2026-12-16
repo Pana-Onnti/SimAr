@@ -211,6 +211,23 @@ solo distingue oficialismo y oposición, así que los votantes de LLA y de JxC c
 
 These data were supplied by LAPOP Lab at Vanderbilt University, which takes no responsibility for any interpretation of the data.
 
+## Prompt "swing": partir del voto 2023 y preguntar si cambia (Río Cuarto 2025, Opus 4.6)
+
+`--capas ancla_rama_swing`. Son los mismos 1.122 agentes que con voto 2023 + rama; solo cambia la consigna. El agente
+identifica qué opción de hoy continúa su voto 2023 y después piensa si algo concreto de estos dos años lo haría
+cambiar. No se le dice qué lista es la continuidad (sigue ciego de partidos).
+
+| Error ponderado en test (12 circuitos) | Consigna original | Swing |
+|---|---|---|
+| SimAR crudo | 6,85 | **5,08** |
+| SimAR con corrección elegida en train (sesgo) | 3,51 | 3,60 |
+| Elección anterior → 2025 (base) | 2,91 | 2,91 |
+
+**Se queda como consigna por defecto para el modelo crudo**, que es la métrica principal porque en 2027 no habrá
+resultados para corregir. LLA crudo en test sube de 26% a 34% (real 45%). Entre quienes votaron a LLA en 2023,
+la probabilidad de repetir pasa de 45% a 54%. Con corrección queda igual que antes: la diferencia de 0,09 pp está
+dentro del ruido. Sigue sin ganarle a la base. Costó ~US$ 2,60 (Batch).
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

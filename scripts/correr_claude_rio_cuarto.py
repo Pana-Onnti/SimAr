@@ -65,6 +65,16 @@ VARIANTES_2025 = [
     "el ajuste en el bolsillo.\n\nListas a diputados en Córdoba:\n{ops}\n\n¿Con qué probabilidad vota cada "
     "una? Las probabilidades suman 1.",
 ]
+# Variante "swing": el agente parte de su voto 2023 y solo decide si algo lo hizo cambiar.
+VARIANTES_SWING_2025 = [
+    "Es octubre de 2025 en Argentina y se eligen diputados nacionales. La inflación bajó mucho respecto "
+    "de 2023, pero hay ajuste y la actividad está despareja. Sos {bio}\n\nOpciones en Córdoba:\n{ops}\n\n"
+    "Partí de tu voto de 2023: la mayoría de la gente sigue votando en la misma línea que la vez anterior. "
+    "Primero identificá qué opción de hoy es la continuidad más natural de ese voto. Después pensá si algo "
+    "concreto de estos dos años, en tu vida o en tu entorno, te haría cambiar, y a cuál. Devolvé la "
+    "probabilidad de que vote cada opción (suman 1).",
+]
+
 ELECCIONES = {
     "2023": {"cols": ["LLA", "HNP", "JxC", "UxP", "Otros"], "opciones": OPCIONES_2023,
              "archivo": "data/dine_rio_cuarto_2023.csv", "mapa": B23,
@@ -314,7 +324,8 @@ def main():
     ap.add_argument("--eleccion", choices=list(ELECCIONES), default="2023")
     ap.add_argument("--modelo", default="claude-opus-5-5")
     ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025); "
-                    "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible")
+                    "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible; "
+                    "'ancla_rama_swing' mismos agentes, prompt que parte del voto 2023 y pregunta si cambia")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
@@ -352,6 +363,9 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
+    if args.capas == "ancla_rama_swing":
+        cfg = dict(cfg, variantes=VARIANTES_SWING_2025)
+        args.variantes = 1
     if args.capas == "ancla_rama_lapop":
         import preparar_lapop as L
         don = L.donantes(L.cargar())
