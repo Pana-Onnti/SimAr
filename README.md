@@ -256,6 +256,30 @@ otro: **las probabilidades del agente son demasiado planas**. Nunca pasan de ~55
 ~15% a "Otros", mientras que en la realidad la fidelidad fue mucho mayor. Costó ~US$ 14 (Batch): el contexto
 casi triplicó los tokens de salida, y lo había estimado en 8.
 
+### Identidad con valores y polarización (`--capas ancla_rama_swing_valores`, Córdoba m150)
+
+Sobre la consigna swing, cada agente recibe un encuestado real de LAPOP 2023 (región Pampeana) de su edad y
+educación. Primero se busca entre quienes simpatizan con el espacio que el agente votó en 2023 (pregunta vb11), y si no
+hay, se usa la postura frente al gobierno. La biografía suma simpatía partidaria, confianza en el presidente peronista
+de 2023 (proxy de polarización), ideología, religión, aborto, matrimonio igualitario y consumo de noticias y redes. Sin
+percepciones económicas de 2023, que fueron las que hundieron la primera capa LAPOP.
+
+| Test (42 circuitos) | Swing | Swing + valores |
+|---|---|---|
+| SimAR crudo, ponderado | 5,81 | **4,17** |
+| SimAR crudo, sin ponderar | 6,42 | **5,61** |
+| Elección anterior → 2025 (base), ponderado | 3,41 | 3,41 |
+| Promedio del departamento (base), sin ponderar | 5,81 | 5,81 |
+
+**Se queda.** Es la mayor baja del error crudo hasta ahora. Sin ponderar ya le gana al promedio del departamento, y la
+validación cruzada en train elige **no corregir** (`ninguno`): el sesgo de nivel casi desapareció. LLA crudo en test
+da 38,4% contra 40,5% real, y la fidelidad de quienes votaron a LLA en 2023 sube de 53% a 71%. Todavía no le gana a la
+elección anterior: +0,76 pp, IC95% [−0,08; 1,87]. Costó ~US$ 10,60 (Batch).
+
+**Afilado** (`p^g` por agente, `g` elegido en train, cálculo gratis sobre lo guardado): ayuda con la consigna swing
+sola (Córdoba 5,81 → 5,21; Río Cuarto 5,08 → 4,66), pero no con la consigna original ni con valores (elige g = 1).
+La identidad con simpatía partidaria hace lo que el afilado hacía a la fuerza.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

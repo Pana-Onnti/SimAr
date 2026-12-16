@@ -193,9 +193,10 @@ def biografia(a: dict) -> str:
         texto += f" Trabajás en {RAMAS[a['rama']]}."
     if isinstance(a.get("voto_previo"), str):
         texto += f" En la primera vuelta presidencial de 2023 votaste {VOTO_2023[a['voto_previo']]}."
-    if isinstance(a.get("lapop"), str):  # capa 3: actitudes de un encuestado real de LAPOP 2023
-        from preparar_lapop import actitudes
-        texto += actitudes({k[3:]: v for k, v in a.items() if k.startswith("lp_")})
+    if isinstance(a.get("lapop"), str):  # capa 3: encuestado real de LAPOP 2023
+        from preparar_lapop import actitudes, valores
+        r = {k[3:]: v for k, v in a.items() if k.startswith("lp_")}
+        texto += valores(r) if a.get("lapop_modo") == "valores" else actitudes(r)
     return texto
 
 
@@ -336,7 +337,8 @@ def main():
     ap.add_argument("--modelo", default="claude-opus-5-5")
     ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025); "
                     "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible; "
-                    "'ancla_rama_swing' mismos agentes, prompt que parte del voto 2023 y pregunta si cambia")
+                    "'ancla_rama_swing' mismos agentes, prompt que parte del voto 2023 y pregunta si cambia; "
+                    "'ancla_rama_swing_valores' swing + identidad, valores y polarización de un encuestado LAPOP")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
@@ -374,7 +376,7 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
-    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx"):
+    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores"):
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
             vs = [v.replace("\n\nOpciones en Córdoba:", " " + CONTEXTO_CAMPANA_2025 + "\n\nOpciones en Córdoba:") for v in vs]
@@ -382,11 +384,12 @@ def main():
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas == "ancla_rama_lapop":
+    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores"):
         import preparar_lapop as L
         don = L.donantes(L.cargar())
-        agentes = L.asignar(agentes, don)
-        extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado"]).add_prefix("lp_")
+        valores_ = args.capas.endswith("_valores")
+        agentes = L.asignar(agentes, don, por_partido=valores_).assign(lapop_modo="valores" if valores_ else "actitudes")
+        extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado", "partido"]).add_prefix("lp_")
         agentes = agentes.join(extra, on="lapop")
         print(f"Capa LAPOP: {agentes.lapop.nunique()} encuestados distintos para {len(agentes)} agentes")
         print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
@@ -466,6 +469,18 @@ def main():
         "SimAR recalibrado en train": recalibrar(sim, s23, train).loc[test],
         f"SimAR con corrección elegida en train ({modo})": recalibrar(sim, s23, train, modo).loc[test],
     }
+    # Afilado: el LLM "cubre sus apuestas" con probabilidades planas. p_k^g / sum p^g por agente, g elegido en train.
+    def agregar(g):
+        Pg = A[COLS].clip(lower=1e-6) ** g
+        Pg = Pg.div(Pg.sum(axis=1), axis=0)
+        sg = Pg.mul(A["peso"], axis=0).groupby(A["circuito"]).sum()
+        return sg.div(sg.sum(axis=1), axis=0)
+    grilla = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0]
+    err_tr = {g: float(np.average((agregar(g).loc[train, COLS] - s23.loc[train, COLS]).abs().mean(axis=1),
+                                  weights=votos23.loc[train])) for g in grilla}
+    g_opt = min(err_tr, key=err_tr.get)
+    print(f"Afilado elegido en train: g = {g_opt} (error train por g: { {g: round(e*100, 2) for g, e in err_tr.items()} })")
+    preds[f"SimAR afilado (g={g_opt}, elegido en train)"] = agregar(g_opt).loc[test]
     if args.eleccion == "2025":
         obj = nivel_encuestas(s19.loc[comunes, ELECCIONES["2023"]["cols"]], votos19.loc[comunes], PROV_CBA_2023)
         print("Nivel del departamento según encuestas (%):", (obj * 100).round(1).to_dict())
