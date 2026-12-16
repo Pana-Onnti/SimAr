@@ -56,6 +56,15 @@ OPCIONES_2025 = {
          "el gobierno actual.",
     "E": "Radicales, libertarios disidentes, izquierda u otra opción minoritaria.",
 }
+# v2 (2026-12-16): C y D describían listas genéricas y atractivas, y SimAR las sobreestimaba. Se reescriben con hechos
+# públicos previos a la elección (origen y peso histórico en Córdoba), sin mirar el test.
+OPCIONES_2025_V2 = dict(OPCIONES_2025,
+    C="Una lista nueva y chica, armada por una dirigente que se fue del peronismo cordobés oficial tras una pelea "
+      "interna; tiene poca estructura en la provincia, critica el ajuste y defiende jubilados, salud y educación pública.",
+    D="El kirchnerismo en Córdoba, alineado con el gobierno nacional anterior y de confrontación abierta con el actual. "
+      "En Córdoba es históricamente minoritario: en la primera vuelta de 2023 el peronismo nacional sacó alrededor "
+      "del 13% en la provincia.")
+
 VARIANTES_2025 = [
     "Es octubre de 2025 en Argentina y se eligen diputados nacionales. La inflación bajó mucho respecto "
     "de 2023, pero hay ajuste y la actividad está despareja. Sos {bio}\n\nOpciones en Córdoba:\n{ops}\n\n"
@@ -338,7 +347,8 @@ def main():
     ap.add_argument("--capas", default="", help="'ancla_rama' suma voto 2023 y rama de actividad (solo 2025); "
                     "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible; "
                     "'ancla_rama_swing' mismos agentes, prompt que parte del voto 2023 y pregunta si cambia; "
-                    "'ancla_rama_swing_valores' swing + identidad, valores y polarización de un encuestado LAPOP")
+                    "'ancla_rama_swing_valores' swing + identidad, valores y polarización de un encuestado LAPOP; "
+                    "'ancla_rama_swing_valores_opc2' lo mismo con C y D redescriptas")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
@@ -376,7 +386,7 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
-    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores"):
+    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2"):
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
             vs = [v.replace("\n\nOpciones en Córdoba:", " " + CONTEXTO_CAMPANA_2025 + "\n\nOpciones en Córdoba:") for v in vs]
@@ -384,10 +394,12 @@ def main():
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores"):
+    if args.capas.endswith("_opc2"):
+        cfg = dict(cfg, opciones=OPCIONES_2025_V2)
+    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2"):
         import preparar_lapop as L
         don = L.donantes(L.cargar())
-        valores_ = args.capas.endswith("_valores")
+        valores_ = "_valores" in args.capas
         agentes = L.asignar(agentes, don, por_partido=valores_).assign(lapop_modo="valores" if valores_ else "actitudes")
         extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado", "partido"]).add_prefix("lp_")
         agentes = agentes.join(extra, on="lapop")

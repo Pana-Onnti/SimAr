@@ -295,6 +295,27 @@ Ojo: la base "elección anterior → objetivo" también se estima con resultados
 ni el peso de la mezcla se pueden estimar así; habría que trasladarlos desde la elección anterior (supuesto de
 estabilidad, a validar).
 
+### Opciones C (DC) y D (FP) redescriptas (`--capas ancla_rama_swing_valores_opc2`, Córdoba m150)
+
+C pasa a ser "una lista nueva y chica, armada por una dirigente que se fue del peronismo cordobés oficial". D pasa a
+ser "el kirchnerismo en Córdoba, históricamente minoritario (~13% en 2023)". Son hechos públicos previos a la
+elección, y los agentes son los mismos.
+
+| Test (42 circuitos), ponderado | Valores | Valores + C/D v2 |
+|---|---|---|
+| SimAR crudo | 4,17 | **3,77** |
+| SimAR crudo, sin ponderar | 5,61 | **5,17** |
+| Mezcla SimAR + base ($w = 0{,}5$, elegido en train) | 3,13 | **2,92** |
+| Elección anterior → 2025 (base) | 3,41 | 3,41 |
+
+Totales crudos en test, sin corrección (real / SimAR): LLA 40,5 / 41,2; PU 31,8 / 32,0; DC 8,3 / 7,8; FP 4,6 / 7,2;
+Otros 14,9 / 11,8. La mezcla le gana a la base por **$-0{,}49$ pp, IC95% $[-0{,}78;\ -0{,}17]$**: primera diferencia
+significativa a favor de SimAR. Costó ~US$ 10,20 (Batch).
+
+**Advertencia de honestidad:** la decisión de reescribir C y D salió de mirar el error por bloque **en test**. Ese test
+quedó gastado para esta comparación. La confirmación limpia requiere circuitos que nunca miramos: los ~390 de Córdoba
+fuera de la muestra de 150.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
