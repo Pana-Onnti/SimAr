@@ -228,6 +228,18 @@ resultados para corregir. LLA crudo en test sube de 26% a 34% (real 45%). Entre 
 la probabilidad de repetir pasa de 45% a 54%. Con corrección queda igual que antes: la diferencia de 0,09 pp está
 dentro del ruido. Sigue sin ganarle a la base. Costó ~US$ 2,60 (Batch).
 
+
+**En la muestra de 150 circuitos de Córdoba** (42 en test, mismos agentes que la corrida provincial):
+
+| Error ponderado en test | Consigna original | Swing |
+|---|---|---|
+| SimAR crudo | 7,16 | **5,81** |
+| SimAR con corrección elegida en train (afín) | 3,26 | 3,47 |
+| Elección anterior → 2025 (base) | 3,41 | 3,41 |
+
+La mejora del crudo se sostiene: −1,35 pp, y sin ponderar baja de 7,47 a 6,42. LLA crudo en test sube de 26% a 30%
+(real 40,5%). Corregida, empata con la base: +0,06 pp, IC95% [−0,52; 0,74]. Costó ~US$ 8,30 (Batch).
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
