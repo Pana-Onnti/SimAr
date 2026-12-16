@@ -280,6 +280,21 @@ elección anterior: +0,76 pp, IC95% [−0,08; 1,87]. Costó ~US$ 10,60 (Batch).
 sola (Córdoba 5,81 → 5,21; Río Cuarto 5,08 → 4,66), pero no con la consigna original ni con valores (elige g = 1).
 La identidad con simpatía partidaria hace lo que el afilado hacía a la fuerza.
 
+### ¿Dónde pierde y qué pasa si se mezcla con la base? (gratis, sobre la corrida con valores)
+
+Error por bloque en test (pp, ponderado): SimAR crudo le gana a la elección anterior en los dos grandes (LLA 4,45 contra
+4,82; PU 5,71 contra 6,33) y pierde en los peronismos chicos (DC 4,81 contra 1,48; FP 2,64 contra 1,62). Sobreestima DC
+(12,6% contra 8,3%) y FP (7,2% contra 4,6%).
+
+**Mezcla** en log-ratios, $w \cdot$ SimAR $+ (1-w) \cdot$ base, con $w$ elegido con predicciones de la base fuera de
+muestra (5 folds dentro de train): elige $w = 0{,}5$ y da **3,13 pp** ponderado contra 3,41 de la base, $-0{,}28$ con
+IC95% $[-0{,}58;\ 0{,}08]$. Es la primera vez que algo con SimAR queda adelante de la base, aunque todavía sin
+significancia. Con la consigna swing sin valores, la mezcla elige $w = 0$: los valores son los que hacen útil a SimAR.
+
+Ojo: la base "elección anterior → objetivo" también se estima con resultados del objetivo en train. Para 2027 ni ella
+ni el peso de la mezcla se pueden estimar así; habría que trasladarlos desde la elección anterior (supuesto de
+estabilidad, a validar).
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

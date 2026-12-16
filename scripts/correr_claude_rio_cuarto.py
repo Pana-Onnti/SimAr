@@ -495,6 +495,24 @@ def main():
     lam = elegir_lambda(X[tr], Z[tr])
     B = np.linalg.solve(X[tr].T @ X[tr] + lam * np.eye(X.shape[1]), X[tr].T @ Z[tr])
     preds["Elección anterior -> objetivo (base)"] = desde_lr(X[~tr] @ B, COLS, comunes[~tr])
+    # Mezcla SimAR crudo + base en log-ratios; peso w elegido con predicciones de la base fuera de muestra (5 folds en train).
+    idx_tr = np.where(tr)[0]
+    folds = np.array_split(np.random.default_rng(0).permutation(idx_tr), 5)
+    Zb_tr = np.zeros((len(idx_tr), Z.shape[1]))
+    pos = {j: i for i, j in enumerate(idx_tr)}
+    for f in folds:
+        fit = np.setdiff1d(idx_tr, f)
+        Bf = np.linalg.solve(X[fit].T @ X[fit] + lam * np.eye(X.shape[1]), X[fit].T @ Z[fit])
+        Zb_tr[[pos[j] for j in f]] = X[f] @ Bf
+    Zs = log_ratio(sim.loc[comunes, COLS])
+    def mezcla(w, Zb, filas, idx):
+        return desde_lr(w * Zs[filas] + (1 - w) * Zb, COLS, idx)
+    tr_idx = comunes[tr]
+    err_w = {w: float(np.average((mezcla(w, Zb_tr, idx_tr, tr_idx)[COLS] - s23.loc[tr_idx, COLS]).abs().mean(axis=1),
+                                 weights=votos23.loc[tr_idx])) for w in np.round(np.arange(0, 1.01, 0.1), 1)}
+    w_opt = min(err_w, key=err_w.get)
+    print(f"Mezcla elegida en train: w_SimAR = {w_opt} (error train por w: { {w: round(e*100, 2) for w, e in err_w.items()} })")
+    preds[f"Mezcla SimAR crudo + base (w={w_opt}, elegido en train)"] = mezcla(w_opt, X[~tr] @ B, np.where(~tr)[0], comunes[~tr])
 
     def mae(p):
         err = (p[COLS] - s23.loc[test, COLS]).abs().mean(axis=1) * 100
@@ -515,11 +533,21 @@ def main():
         i = rng.integers(0, len(test), len(test))
         difs.append(np.average(e_sim[i], weights=ww[i]) - np.average(e_base[i], weights=ww[i]))
     lo, hi = np.percentile(difs, [2.5, 97.5])
+    clave_mezcla = next(k for k in preds if k.startswith("Mezcla"))
+    e_mez = errs(preds[clave_mezcla])
+    rng_m = np.random.default_rng(1)
+    d_mez = [np.average(e_mez[i], weights=ww[i]) - np.average(e_base[i], weights=ww[i])
+             for i in (rng_m.integers(0, len(test), len(test)) for _ in range(2000))]
+    print(f"Mezcla menos 'elección anterior' (pp ponderado): {np.average(e_mez, weights=ww) - np.average(e_base, weights=ww):.2f}, "
+          f"IC95% bootstrap [{np.percentile(d_mez, 2.5):.2f}, {np.percentile(d_mez, 97.5):.2f}]")
     print(f"\nSimAR corregido menos 'elección anterior' (pp ponderado): {np.average(e_sim, weights=ww) - np.average(e_base, weights=ww):.2f}, "
           f"IC95% bootstrap [{lo:.2f}, {hi:.2f}]")
     print("\nTotal en test, real vs SimAR crudo vs recalibrado:")
     print(pd.DataFrame({"real": total(s23.loc[test]), "crudo": total(preds["SimAR crudo (Claude)"]),
                         "recalibrado": total(preds["SimAR recalibrado en train"])}).to_string())
+    print("\nError absoluto medio por bloque en test (pp, ponderado):")
+    print(pd.DataFrame({k: ((preds[k].loc[test, COLS] - s23.loc[test, COLS]).abs().mul(w, axis=0).sum() / w.sum() * 100)
+                        for k in ["SimAR crudo (Claude)", "Elección anterior -> objetivo (base)"]}).round(2).to_string())
     tabla.round(4).to_csv(RAIZ / f"resultados/backtest_claude{sufijo}.csv")
 
 
