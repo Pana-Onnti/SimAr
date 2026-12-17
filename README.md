@@ -360,7 +360,11 @@ opción más probable de cada agente, las transiciones dan HNP → PU 89% y JxC 
 elige bien. El problema es que el agente reparte probabilidad**: nadie pone más de ~0,6 a su opción, y eso no equivale
 a la proporción de gente que la vota. Tomar solo el más probable mata a los chicos (Otros 0% contra 16%), así que el
 error por circuito empeora (10,7). Afilar solo entre LLA y PU, con la masa de los chicos intacta, baja el error de
-valores en train de 3,71 a 3,52 ($g = 1{,}5$), apenas debajo de la base (3,54). Hay que validarlo con validación cruzada.
+valores en train de 3,71 a 3,52 ($g = 1{,}5$), apenas debajo de la base (3,54).
+
+**Validación cruzada del afilado** (`scripts/cv_afilado.py`, 5 folds en train): valores 3,71 → 3,59, diferencia IC95%
+$[-0{,}32;\ 0{,}10]$, o sea ruido. Empata con la base (3,54). Con swing sola el afilado ayuda mucho (6,04 → 3,81, $g = 8$), pero
+queda peor que valores. **No se queda:** es un retoque de la cuenta, no de la balanza.
 
 ## Próximos pasos
 
