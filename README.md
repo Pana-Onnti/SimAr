@@ -341,6 +341,27 @@ en cada circuito, $s^{2025}_k = \sum_j s^{2023}_j \, T_{jk}$, con $T \ge 0$ y fi
 - El error de LLA crece donde hay más pobreza e informalidad y menos educación superior (correlación −0,62 con
   educación superior). En lo rural SimAR pone LLA +8 y PU −10.
 
+### Pilotos de consignas sobre las listas (17/12, 300 agentes de train, US$4,43 en total)
+
+`--piloto HNP:100,JxC:100,LLA:50,UxP:50`: 300 agentes de train sorteados por hash. Con las respuestas ya guardadas, el
+piloto reproduce las transiciones de la corrida completa: votantes de Schiaretti a PU, 51% contra 50%.
+
+| Votó en 2023 → | Real (ecológico) | Valores + C/D v2 | Puente | Nombres | Fichas | Fichas + contexto |
+|---|---|---|---|---|---|---|
+| HNP → PU | 90% | 51% | 55% | 54% | 55% | 53% |
+| JxC → LLA | 81% | 45% | 39% | 40% | 37% | 39% |
+
+**Ninguna versión pasa a los 150 circuitos.** Decirle que B es el mismo exgobernador, nombrar a los candidatos o darle
+fichas con las dos lecturas casi no mueve nada, y con JxC empeora: con nombres, el 32% se va a "Otros" (el PRO fue por
+separado).
+
+**Diagnóstico de tibieza** (`scripts/diagnostico_tibieza.py`, gratis): si en vez de promediar probabilidades se toma la
+opción más probable de cada agente, las transiciones dan HNP → PU 89% y JxC → LLA 85%, casi las reales. **La identidad
+elige bien. El problema es que el agente reparte probabilidad**: nadie pone más de ~0,6 a su opción, y eso no equivale
+a la proporción de gente que la vota. Tomar solo el más probable mata a los chicos (Otros 0% contra 16%), así que el
+error por circuito empeora (10,7). Afilar solo entre LLA y PU, con la masa de los chicos intacta, baja el error de
+valores en train de 3,71 a 3,52 ($g = 1{,}5$), apenas debajo de la base (3,54). Hay que validarlo con validación cruzada.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
