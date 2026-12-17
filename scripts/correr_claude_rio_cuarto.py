@@ -189,6 +189,18 @@ def leer_p(texto: str) -> dict:
     return d
 
 
+# Sub-identidad saliente (2026-12-17): la simpatía partidaria del donante LAPOP ya estaba en la biografía pero no movía
+# nada (UCR y PRO respondían igual). Acá va al principio y con fuerza, más el voto en el balotaje 2023.
+IDENTIDAD_SALIENTE = {1708: "Ante todo sos radical: te sentís parte de la UCR de toda la vida.",
+                      1709: "Ante todo te identificás con el PRO.",
+                      1707: "Ante todo te identificás con Juntos por el Cambio.",
+                      1710: "Ante todo te identificás con la Coalición Cívica.",
+                      1701: "Ante todo te identificás con el kirchnerismo.", 1705: "Ante todo te identificás con el kirchnerismo.",
+                      1702: "Ante todo sos peronista, pero no kirchnerista.", 1703: "Ante todo sos peronista, pero no kirchnerista.",
+                      1706: "Ante todo sos peronista, pero no kirchnerista.",
+                      1712: "Ante todo te identificás con Milei.", 1713: "Ante todo te identificás con la izquierda."}
+
+
 PRECIOS = {"claude-opus-5-5": (4e-6, 20e-6), "claude-opus-4-6": (5e-6, 25e-6), "claude-sonnet-5-5": (2e-6, 10e-6)}
 
 
@@ -266,11 +278,19 @@ def biografia(a: dict) -> str:
               f"y la desocupación es del {a['desocupacion']*100:.0f}%.")
     texto = (f"una persona de {EDADES[a['edad']]} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
              f"y {salud}. {barrio}")
+    if a.get("saliente") is True:
+        vb = a.get("lp_vb11")
+        ident = IDENTIDAD_SALIENTE.get(int(vb) if vb == vb and vb is not None else -1,
+                                       "No te identificás con ningún partido.")
+        primera, resto = texto.split(". ", 1)
+        texto = f"{primera}. {ident} {resto}"
     if isinstance(a.get("rama"), str):
         texto += f" Trabajás en {RAMAS[a['rama']]}."
     if isinstance(a.get("voto_previo"), str):
         voto = (VOTO_2023_NOMBRES if a.get("con_nombres") is True else VOTO_2023)[a["voto_previo"]]
         texto += f" En la primera vuelta presidencial de 2023 votaste {voto}."
+        if isinstance(a.get("balotaje"), str):
+            texto += f" En el balotaje votaste {a['balotaje']}."
     if isinstance(a.get("lapop"), str):  # capa 3: encuestado real de LAPOP 2023
         from preparar_lapop import actitudes, valores
         r = {k[3:]: v for k, v in a.items() if k.startswith("lp_")}
@@ -461,7 +481,8 @@ def main():
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
     CON_VALORES = ("ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2", "ancla_rama_swing_valores_opc3",
                    "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx",
-                   "ancla_rama_swing_valores_opc2_voto")
+                   "ancla_rama_swing_valores_opc2_voto",
+                   "ancla_rama_swing_valores_nombres_sub")
     if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
@@ -479,7 +500,7 @@ def main():
             "El día de la elección votás una sola lista: devolvé la letra de la opción que votás.") for v in cfg["variantes"]])
     if args.capas.endswith("_opc3"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V3)
-    if args.capas.endswith("_nombres"):
+    if args.capas.endswith("_nombres") or args.capas.endswith("_nombres_sub"):
         cfg = dict(cfg, opciones=OPCIONES_2025_NOMBRES)
     if "_fichas" in args.capas:
         cfg = dict(cfg, opciones=FICHAS_2025)
@@ -491,7 +512,17 @@ def main():
         extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado", "partido"]).add_prefix("lp_")
         agentes = agentes.join(extra, on="lapop")
         print(f"Capa LAPOP: {agentes.lapop.nunique()} encuestados distintos para {len(agentes)} agentes")
-        agentes["con_nombres"] = args.capas.endswith("_nombres") or "_fichas" in args.capas
+        agentes["con_nombres"] = args.capas.endswith("_nombres") or "_fichas" in args.capas or "_nombres_sub" in args.capas
+        if args.capas.endswith("_sub"):
+            import hashlib
+            agentes["saliente"] = True
+            Tb = pd.read_csv(ruta("data/transicion_balotaje_2023.csv"), index_col=0)  # de 2023: sin filtración
+            txt = {"Milei": "a Javier Milei", "Massa": "a Sergio Massa", "Blanco": "en blanco"}
+            def bal(a):
+                u = int(hashlib.sha256(f"simar-balotaje-v1:{a}".encode()).hexdigest()[:8], 16) / 16**8
+                fila = Tb.loc[a.split("-")[-1]].cumsum()
+                return txt[fila.index[(fila > u).argmax()]]
+            agentes["balotaje"] = [bal(x) for x in agentes.agente]
         print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"

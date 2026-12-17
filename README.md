@@ -384,6 +384,23 @@ radicales y PRO dentro de JxC (que fueron con listas propias, "Otros"), delasoti
 libertarios desencantados dentro de LLA. Además, el modelo cree que un tercio de los votantes de JxC iría a Schiaretti,
 y en la realidad no fue casi ninguno.
 
+### Sub-identidades partidarias (17/12, gratis + piloto de US$0,58)
+
+**Chequeo gratis.** Los agentes con valores ya traían la simpatía partidaria de su donante LAPOP ("te sentís cercano/a a
+la UCR", al PRO, al kirchnerismo, etc.). Con las respuestas guardadas, separando por esa simpatía, **no cambia nada**:
+entre los que votaron a JxC en 2023, los radicales, los del PRO y los "JxC" responden igual (LLA ~45%, PU ~30%, Otros
+~17%), y con nombres reales también (los radicales no eligen más la lista de Mestre). Lo mismo pasa con kirchneristas y
+peronistas no K.
+
+**Piloto con identidad saliente** (`--capas ancla_rama_swing_valores_nombres_sub`, 100 agentes de JxC y 100 de UxP):
+la identidad va al principio y con fuerza ("Ante todo sos radical..."), más el voto en el balotaje 2023 sorteado según
+transiciones ecológicas de 2023 (`scripts/transicion_balotaje.py`, datos DINE de la segunda vuelta: el 96% de JxC fue a
+Milei). Resultado: JxC → LLA 38% (real 81%), PU 14% (real 0%), Otros 42% (real 18%). Radicales, PRO y JxC siguen
+respondiendo igual. **Se descarta.**
+
+**Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
+*ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
