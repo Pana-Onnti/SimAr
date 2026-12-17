@@ -65,6 +65,14 @@ OPCIONES_2025_V2 = dict(OPCIONES_2025,
       "En Córdoba es históricamente minoritario: en la primera vuelta de 2023 el peronismo nacional sacó alrededor "
       "del 13% en la provincia.")
 
+# v3 (2026-12-17): puente de continuidad. El diagnóstico en train mostró que los votantes 2023 del gobernador se
+# reparten (50% a B) cuando en la realidad fueron muy leales (~90%). Hecho público previo a la elección: la lista B
+# la encabeza el mismo exgobernador por el que votaron en 2023. Sigue sin nombres.
+OPCIONES_2025_V3 = dict(OPCIONES_2025_V2,
+    B="La lista encabezada por el mismo exgobernador de Córdoba que fue candidato a presidente en 2023, con el "
+      "peronismo cordobés y aliado con otros gobernadores: un camino del medio, federal y productivo, ni ajuste "
+      "salvaje ni vuelta al pasado.")
+
 VARIANTES_2025 = [
     "Es octubre de 2025 en Argentina y se eligen diputados nacionales. La inflación bajó mucho respecto "
     "de 2023, pero hay ajuste y la actividad está despareja. Sos {bio}\n\nOpciones en Córdoba:\n{ops}\n\n"
@@ -386,7 +394,8 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
-    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2"):
+    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2",
+                      "ancla_rama_swing_valores_opc3"):
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
             vs = [v.replace("\n\nOpciones en Córdoba:", " " + CONTEXTO_CAMPANA_2025 + "\n\nOpciones en Córdoba:") for v in vs]
@@ -396,7 +405,10 @@ def main():
         print("Consigna:", cfg["variantes"][0][:900])
     if args.capas.endswith("_opc2"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
-    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2"):
+    if args.capas.endswith("_opc3"):
+        cfg = dict(cfg, opciones=OPCIONES_2025_V3)
+    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2",
+                      "ancla_rama_swing_valores_opc3"):
         import preparar_lapop as L
         don = L.donantes(L.cargar())
         valores_ = "_valores" in args.capas
