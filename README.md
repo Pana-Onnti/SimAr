@@ -366,6 +366,24 @@ valores en train de 3,71 a 3,52 ($g = 1{,}5$), apenas debajo de la base (3,54).
 $[-0{,}32;\ 0{,}10]$, o sea ruido. Empata con la base (3,54). Con swing sola el afilado ayuda mucho (6,04 → 3,81, $g = 8$), pero
 queda peor que valores. **No se queda:** es un retoque de la cuenta, no de la balanza.
 
+### Piloto "voto único" (17/12, mismos 300 agentes, US$0,70)
+
+`--capas ancla_rama_swing_valores_opc2_voto`: el agente devuelve una sola letra en vez de probabilidades.
+
+| Votó en 2023 → | Real (ecológico) | Probabilidades | Voto único |
+|---|---|---|---|
+| HNP → PU | 90% | 51% | **92%** |
+| JxC → LLA / PU / Otros | 81 / 0 / 18 | 45 / 30 / 17 | 61 / 38 / 1 |
+| LLA → LLA | 71% | 74% | 100% |
+| UxP → PU / DC / FP | 13 / 36 / 35 | 36 / 13 / 38 | 50 / 0 / 50 |
+
+El voto único coincide en un 94% con la opción más probable del mismo agente: es el argmax, no información nueva.
+Arregla a los votantes de Schiaretti, pero borra a los chicos (DC 0%, Otros ~0%) y a los libertarios que se fueron.
+Cada tipo de agente tiene una sola preferencia; **lo que falta es variedad de identidades dentro de cada voto 2023**:
+radicales y PRO dentro de JxC (que fueron con listas propias, "Otros"), delasotistas y kirchneristas dentro de UxP, y
+libertarios desencantados dentro de LLA. Además, el modelo cree que un tercio de los votantes de JxC iría a Schiaretti,
+y en la realidad no fue casi ninguno.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

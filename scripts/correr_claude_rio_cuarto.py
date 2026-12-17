@@ -174,6 +174,21 @@ ESQUEMA = {
 }
 
 
+# Voto único (2026-12-17): el agente elige una sola opción en vez de repartir probabilidades. Se guarda como p one-hot.
+ESQUEMA_VOTO = {
+    "type": "json_schema",
+    "schema": {"type": "object", "properties": {"voto": {"type": "string", "enum": list("ABCDE")}},
+               "required": ["voto"], "additionalProperties": False},
+}
+
+
+def leer_p(texto: str) -> dict:
+    d = json.loads(texto)
+    if "voto" in d:
+        return {k: float(k == d["voto"]) for k in "ABCDE"}
+    return d
+
+
 PRECIOS = {"claude-opus-5-5": (4e-6, 20e-6), "claude-opus-4-6": (5e-6, 25e-6), "claude-sonnet-5-5": (2e-6, 10e-6)}
 
 
@@ -265,7 +280,7 @@ def biografia(a: dict) -> str:
 
 def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
     ops = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
-    pedido = dict(model=modelo, max_tokens=4000, output_config={"effort": "low", "format": ESQUEMA},
+    pedido = dict(model=modelo, max_tokens=4000, output_config={"effort": "low", "format": cfg.get("esquema", ESQUEMA)},
                   messages=[{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}])
     if modelo in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"):
         r = cliente.beta.messages.create(**pedido, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
@@ -273,7 +288,7 @@ def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
         r = cliente.messages.create(**pedido, thinking={"type": "adaptive"})
     if r.stop_reason == "refusal":
         return {"agente": a["agente"], "variante": v, "error": "refusal"}
-    d = json.loads(next(b.text for b in r.content if b.type == "text"))
+    d = leer_p(next(b.text for b in r.content if b.type == "text"))
     return {"agente": a["agente"], "variante": v, "p": d, "modelo": r.model,
             "tokens_in": r.usage.input_tokens, "tokens_out": r.usage.output_tokens}
 
@@ -362,7 +377,7 @@ def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
             ids[cid] = [a["agente"], v]
             reqs.append({"custom_id": cid, "params": {
                 "model": modelo, "max_tokens": 4000, "thinking": {"type": "adaptive"},
-                "output_config": {"effort": "low", "format": ESQUEMA},
+                "output_config": {"effort": "low", "format": cfg.get("esquema", ESQUEMA)},
                 "messages": [{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}]}})
         lotes = []
         for j in range(0, len(reqs), 10_000):
@@ -385,7 +400,7 @@ def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
                 if m.stop_reason == "refusal":
                     d = {"agente": agente, "variante": v, "error": "refusal"}
                 else:
-                    d = {"agente": agente, "variante": v, "p": json.loads(next(x.text for x in m.content if x.type == "text")),
+                    d = {"agente": agente, "variante": v, "p": leer_p(next(x.text for x in m.content if x.type == "text")),
                          "modelo": m.model, "tokens_in": m.usage.input_tokens, "tokens_out": m.usage.output_tokens}
                 f.write(json.dumps(d) + "\n")
     lote_f.rename(lote_f.with_suffix(".hecho.json"))
@@ -445,7 +460,8 @@ def main():
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
     CON_VALORES = ("ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2", "ancla_rama_swing_valores_opc3",
-                   "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx")
+                   "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx",
+                   "ancla_rama_swing_valores_opc2_voto")
     if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
@@ -455,8 +471,12 @@ def main():
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas.endswith("_opc2"):
+    if args.capas.endswith("_opc2") or args.capas.endswith("_opc2_voto"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
+    if args.capas.endswith("_voto"):
+        cfg = dict(cfg, esquema=ESQUEMA_VOTO, variantes=[v.replace(
+            "Devolvé la probabilidad de que vote cada opción (suman 1).",
+            "El día de la elección votás una sola lista: devolvé la letra de la opción que votás.") for v in cfg["variantes"]])
     if args.capas.endswith("_opc3"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V3)
     if args.capas.endswith("_nombres"):
