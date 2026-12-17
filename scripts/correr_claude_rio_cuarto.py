@@ -408,6 +408,8 @@ def main():
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
+    ap.add_argument("--piloto", default="", help="p. ej. 'HNP:100,JxC:100,LLA:50,UxP:50': solo esos agentes por voto 2023, "
+                    "sorteados por hash entre circuitos de TRAIN; imprime transiciones y no evalúa test")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
@@ -482,12 +484,21 @@ def main():
         for l in cache.read_text().splitlines():
             d = json.loads(l)
             hechas[(d["agente"], d["variante"])] = d
+    if args.piloto:
+        import hashlib
+        test_m = set((RAIZ / f"splits/test_dine_{args.ambito}_{args.eleccion}_m{args.muestra}.txt").read_text().split())
+        cupos = {k: int(n) for k, n in (x.split(":") for x in args.piloto.split(","))}
+        pool = agentes[~agentes.circuito.isin(test_m) & agentes.voto_previo.isin(cupos)]
+        pool = pool.assign(_h=[hashlib.sha256(f"simar-piloto-v1:{a}".encode()).hexdigest() for a in pool.agente])
+        agentes = pd.concat([g.sort_values("_h").head(cupos[k]) for k, g in pool.groupby("voto_previo")]).drop(columns="_h")
     pendientes = [(a, v) for a in agentes.to_dict("records") for v in range(args.variantes)
                   if (a["agente"], v) not in hechas]
     print(f"{len(comunes)} circuitos, {len(agentes)} agentes x {args.variantes} variantes; pendientes {len(pendientes)}")
     pin, pout = PRECIOS[args.modelo]
     factor = 0.5 if args.batch else 1.0
-    print(f"Costo estimado de lo pendiente: US$ {len(pendientes) * (650 * pin + 40 * pout) * factor:.2f}"
+    ops_ = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
+    tin_est = sum(len(cfg["variantes"][v].format(bio=biografia(a), ops=ops_)) for a, v in pendientes) / 2.4  # ~2,4 car./token (calibrado con opc2)
+    print(f"Costo estimado de lo pendiente: US$ {(tin_est * pin + len(pendientes) * 45 * pout) * factor:.2f}"
           f"{' (Batch API)' if args.batch else ''}")
     if args.solo_costo:
         return
@@ -515,6 +526,14 @@ def main():
                     print(f"  {i}/{len(pendientes)}")
 
     resp = [d for d in hechas.values() if "p" in d and d["variante"] < args.variantes]
+    if args.piloto:
+        ids = set(agentes.agente)
+        Pp = pd.DataFrame([{**{MAPA_OPC[k]: max(v, 0) for k, v in d["p"].items()}, "agente": d["agente"]}
+                           for d in resp if d["agente"] in ids]).groupby("agente")[COLS].mean()
+        Ap = agentes.set_index("agente").join(Pp.div(Pp.sum(axis=1), axis=0), how="inner")
+        print("Transiciones del piloto (% promedio por voto 2023, sin ponderar):")
+        print((Ap.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
+        return
     tin = sum(d["tokens_in"] for d in resp)
     tout = sum(d["tokens_out"] for d in resp)
     print(f"Respuestas válidas: {len(resp)}; rechazos: {sum('error' in d for d in hechas.values())}; "
