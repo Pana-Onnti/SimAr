@@ -316,6 +316,31 @@ significativa a favor de SimAR. Costó ~US$ 10,20 (Batch).
 quedó gastado para esta comparación. La confirmación limpia requiere circuitos que nunca miramos: los ~390 de Córdoba
 fuera de la muestra de 150.
 
+## Diagnóstico de identidades (gratis, solo train, `scripts/diagnostico_identidades.py`)
+
+El test de 42 quedó gastado, así que este diagnóstico usa solo los 108 circuitos de train y las respuestas ya guardadas.
+`--tablero` da la vara para iterar: error crudo ponderado en train de valores 3,71, valores + C/D v2 3,80 y elección
+anterior (5 folds) 3,54. La reescritura de C y D no mejora en train.
+
+**Transiciones 2023 → 2025.** La verdad por persona no existe, así que se estima por inferencia ecológica en train:
+en cada circuito, $s^{2025}_k = \sum_j s^{2023}_j \, T_{jk}$, con $T \ge 0$ y filas que suman 1.
+
+| Votó en 2023 | Real (ecológico): va a | SimAR (valores + C/D v2): va a |
+|---|---|---|
+| LLA | LLA 71%, Otros 19% | LLA 74%, PU 12% |
+| HNP (Schiaretti) | **PU 90%**, LLA 0% | **PU 50%, LLA 20%**, DC 10% |
+| JxC | **LLA 81%**, Otros 18% | **LLA 49%, PU 27%** |
+| UxP | DC 36%, FP 35%, PU 13% | PU 38%, FP 35%, DC 14% |
+
+- **El total de LLA (41 contra 40,5) acierta en parte por las razones equivocadas:** sobra LLA entre los votantes de
+  Schiaretti y falta entre los de JxC, y los dos errores se compensan.
+- Los votantes de Schiaretti son muy leales en la realidad (90%) y SimAR los reparte. Eso aplana a PU entre circuitos:
+  desvío real 15,7 pp contra 3,5 simulado.
+- Más allá del voto 2023, la biografía casi no mueve la respuesta: el voto 2023 solo explica el 85% de la variación de
+  $p(\text{LLA})$ entre agentes, y edad, educación, trabajo y lugar suman 1 punto. No hay efecto de edad.
+- El error de LLA crece donde hay más pobreza e informalidad y menos educación superior (correlación −0,62 con
+  educación superior). En lo rural SimAR pone LLA +8 y PU −10.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
