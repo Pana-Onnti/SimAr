@@ -73,6 +73,51 @@ OPCIONES_2025_V3 = dict(OPCIONES_2025_V2,
       "peronismo cordobés y aliado con otros gobernadores: un camino del medio, federal y productivo, ni ajuste "
       "salvaje ni vuelta al pasado.")
 
+# Con nombres reales (2026-12-17). Opus 4.6 (corte ago-2025) conoce a los candidatos pero no el resultado.
+# Listas y cabezas según el cierre de listas del 17/08/2025 (ver docs/fichas_listas_2025.md).
+OPCIONES_2025_NOMBRES = {
+    "A": "La Libertad Avanza, el partido del presidente Javier Milei. Encabeza Gonzalo Roca.",
+    "B": "Provincias Unidas, encabezada por Juan Schiaretti, exgobernador de Córdoba y candidato a presidente en 2023, "
+         "con el peronismo cordobés del gobernador Martín Llaryora y aliado con otros gobernadores.",
+    "C": "Defendamos Córdoba, la lista de Natalia de la Sota, que se fue del peronismo cordobés oficial.",
+    "D": "Fuerza Patria, el kirchnerismo en Córdoba. Encabeza Pablo Carro.",
+    "E": "Otra lista: los radicales de Ramón Mestre, el PRO de Oscar Agost Carreño (que compite separado de LLA), "
+         "Encuentro por la República, el Frente de Izquierda, libertarios disidentes u otras.",
+}
+# Fichas de identidad: quién es, cómo se presenta y cómo la ven sus votantes y sus críticos. Todo de fuentes
+# previas a la veda (detalle y enlaces en docs/fichas_listas_2025.md).
+FICHAS_2025 = {
+    "A": "La Libertad Avanza, el partido del presidente Javier Milei. Encabeza Gonzalo Roca, sin trayectoria "
+         "en cargos públicos; la campaña dice \"Roca es Milei\" y \"La Libertad Avanza o Argentina retrocede\". "
+         "Sus votantes la ven como el gobierno que bajó la inflación, puso orden y enfrenta al kirchnerismo y a la casta. "
+         "Sus críticos hablan de ajuste a jubilados y universidades, improvisación y del escándalo de los audios de "
+         "coimas en la agencia de discapacidad.",
+    "B": "Provincias Unidas. Encabeza Juan Schiaretti, exgobernador de Córdoba y candidato a presidente en 2023, con el "
+         "peronismo cordobés del gobernador Martín Llaryora y gobernadores de otros partidos. Se presenta como "
+         "\"oposición no salvaje\": acepta el equilibrio fiscal pero \"no a los hachazos\", y defiende el interior, el "
+         "campo y la producción. Sus votantes la ven como la gestión cordobesa, seria y federal, lejos del kirchnerismo. "
+         "Sus críticos la ven tibia y ambigua: acompañó leyes de Milei y se dice opositora.",
+    "C": "Defendamos Córdoba. Encabeza Natalia de la Sota, hija del exgobernador José Manuel de la Sota, que se fue del "
+         "peronismo cordobés oficial. Su eje es decir basta al ajuste de Milei, que castiga a la clase media, "
+         "diferenciándose también del kirchnerismo. Sus votantes valoran que votó en contra de las leyes de Milei. Sus "
+         "críticos dicen que divide al peronismo y que es una lista chica, sin estructura.",
+    "D": "Fuerza Patria, el kirchnerismo en Córdoba, alineado con Cristina Fernández de Kirchner. Encabeza Pablo Carro. "
+         "Se presenta como el freno nacional a Milei. Sus votantes lo ven como la defensa de los derechos y del Estado "
+         "presente. Sus críticos, muchos en Córdoba, lo asocian al gobierno anterior, la inflación y el centralismo "
+         "porteño. En la primera vuelta de 2023 el peronismo nacional sacó alrededor del 13% en la provincia.",
+    "E": OPCIONES_2025_NOMBRES["E"],
+}
+VOTO_2023_NOMBRES = {"LLA": "a Javier Milei", "HNP": "a Juan Schiaretti, entonces gobernador de Córdoba",
+                     "JxC": "a Patricia Bullrich (Juntos por el Cambio)", "UxP": "a Sergio Massa (Unión por la Patria)",
+                     "Otros": "a Myriam Bregman (izquierda) u otra opción minoritaria"}
+CONTEXTO_CAMPANA_2025_NOMBRES = (
+    "Contexto de la campaña, tal como se conocía antes de votar: en septiembre, en la elección de la provincia de "
+    "Buenos Aires, el peronismo de Axel Kicillof le ganó a La Libertad Avanza por más de 13 puntos. Después hubo "
+    "nervios en los mercados y presión sobre el dólar, y el gobierno de Donald Trump anunció un fuerte apoyo "
+    "financiero a la Argentina, dejando entender que dependía de que Milei siguiera. La campaña quedó polarizada: "
+    "el oficialismo la planteó como seguir con el cambio o volver al pasado; la oposición, como un freno al ajuste."
+)
+
 VARIANTES_2025 = [
     "Es octubre de 2025 en Argentina y se eligen diputados nacionales. La inflación bajó mucho respecto "
     "de 2023, pero hay ajuste y la actividad está despareja. Sos {bio}\n\nOpciones en Córdoba:\n{ops}\n\n"
@@ -209,7 +254,8 @@ def biografia(a: dict) -> str:
     if isinstance(a.get("rama"), str):
         texto += f" Trabajás en {RAMAS[a['rama']]}."
     if isinstance(a.get("voto_previo"), str):
-        texto += f" En la primera vuelta presidencial de 2023 votaste {VOTO_2023[a['voto_previo']]}."
+        voto = (VOTO_2023_NOMBRES if a.get("con_nombres") is True else VOTO_2023)[a["voto_previo"]]
+        texto += f" En la primera vuelta presidencial de 2023 votaste {voto}."
     if isinstance(a.get("lapop"), str):  # capa 3: encuestado real de LAPOP 2023
         from preparar_lapop import actitudes, valores
         r = {k[3:]: v for k, v in a.items() if k.startswith("lp_")}
@@ -356,7 +402,9 @@ def main():
                     "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible; "
                     "'ancla_rama_swing' mismos agentes, prompt que parte del voto 2023 y pregunta si cambia; "
                     "'ancla_rama_swing_valores' swing + identidad, valores y polarización de un encuestado LAPOP; "
-                    "'ancla_rama_swing_valores_opc2' lo mismo con C y D redescriptas")
+                    "'ancla_rama_swing_valores_opc2' lo mismo con C y D redescriptas; "
+                    "'_opc3' suma el puente de continuidad en B; '_nombres' listas y candidatos con nombre real; "
+                    "'_fichas' fichas de identidad con nombres; '_fichas_ctx' fichas + contexto de campaña")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
@@ -394,11 +442,13 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
-    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2",
-                      "ancla_rama_swing_valores_opc3"):
+    CON_VALORES = ("ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2", "ancla_rama_swing_valores_opc3",
+                   "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx")
+    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
-            vs = [v.replace("\n\nOpciones en Córdoba:", " " + CONTEXTO_CAMPANA_2025 + "\n\nOpciones en Córdoba:") for v in vs]
+            ctx = CONTEXTO_CAMPANA_2025_NOMBRES if "_fichas" in args.capas else CONTEXTO_CAMPANA_2025
+            vs = [v.replace("\n\nOpciones en Córdoba:", " " + ctx + "\n\nOpciones en Córdoba:") for v in vs]
         cfg = dict(cfg, variantes=vs)
         args.variantes = 1
     if args.capas.endswith("_ctx"):
@@ -407,8 +457,11 @@ def main():
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
     if args.capas.endswith("_opc3"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V3)
-    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2",
-                      "ancla_rama_swing_valores_opc3"):
+    if args.capas.endswith("_nombres"):
+        cfg = dict(cfg, opciones=OPCIONES_2025_NOMBRES)
+    if "_fichas" in args.capas:
+        cfg = dict(cfg, opciones=FICHAS_2025)
+    if args.capas == "ancla_rama_lapop" or args.capas in CON_VALORES:
         import preparar_lapop as L
         don = L.donantes(L.cargar())
         valores_ = "_valores" in args.capas
@@ -416,6 +469,7 @@ def main():
         extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado", "partido"]).add_prefix("lp_")
         agentes = agentes.join(extra, on="lapop")
         print(f"Capa LAPOP: {agentes.lapop.nunique()} encuestados distintos para {len(agentes)} agentes")
+        agentes["con_nombres"] = args.capas.endswith("_nombres") or "_fichas" in args.capas
         print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
