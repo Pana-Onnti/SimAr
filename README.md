@@ -401,6 +401,23 @@ respondiendo igual. **Se descarta.**
 **Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
 *ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
 
+### Sexo y edad concreta (22/12, GitHub Actions, ~US$0,90)
+
+`--capas ancla_rama_swing_valores_opc2_sexo`: cada agente pasa de "una persona de entre 16 y 29 años" a, por ejemplo,
+"una mujer de 28 años". El sexo sale de la proporción de mujeres de su circuito y la edad de la pirámide quinquenal
+(Censo 2022, `data/cordoba/censo_sexo_edad.csv`). Mismos 300 agentes de train, sin otro cambio.
+
+| Votó en 2023 → | Real (ecológico) | Sin sexo ni edad | Con sexo y edad |
+|---|---|---|---|
+| HNP → PU / LLA | 90 / 0 | 51 / 20 | 52 / 19 |
+| JxC → LLA / PU | 81 / 0 | 45 / 30 | 45 / 31 |
+| LLA → LLA | 71 | 74 | 75 |
+| UxP → PU / DC / FP | 13 / 36 / 35 | 36 / 13 / 38 | 36 / 13 / 38 |
+
+**No cambia nada.** Entre mujeres y varones la diferencia es de 4 pp como máximo. Es otra confirmación de que el
+modelo no usa los atributos individuales y responde por el voto 2023 en bloque. Corrió con el workflow `Pilotos`
+(`pilotos/README.md`).
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

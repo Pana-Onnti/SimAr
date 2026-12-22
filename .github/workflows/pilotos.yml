@@ -44,7 +44,7 @@ jobs:
         run: |
           p="${INPUT:-$(grep -v '^#' pilotos/pedido.txt | head -1 | tr -d '[:space:]')}"
           case "$p" in
-            sexo-edad) ;;
+            sexo-edad) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_sexo_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
             *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           echo "piloto=$p" >> "$GITHUB_OUTPUT"
@@ -88,5 +88,5 @@ jobs:
           name: piloto-${{ steps.pedido.outputs.piloto }}
           path: |
             resultado.txt
-            data/cordoba/respuestas_claude_*_m150.jsonl
+            ${{ steps.pedido.outputs.salida }}
           if-no-files-found: ignore
