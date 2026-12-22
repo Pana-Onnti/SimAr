@@ -473,6 +473,8 @@ def main():
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
     ap.add_argument("--piloto", default="", help="p. ej. 'HNP:100,JxC:100,LLA:50,UxP:50': solo esos agentes por voto 2023, "
                     "sorteados por hash entre circuitos de TRAIN; imprime transiciones y no evalúa test")
+    ap.add_argument("--tope-usd", type=float, default=0, help="si el costo estimado supera este tope, no manda nada")
+    ap.add_argument("--comparar", default="", help="con --piloto: capa ya cacheada contra la cual comparar los mismos agentes")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
@@ -583,6 +585,10 @@ def main():
     tin_est = sum(len(cfg["variantes"][v].format(bio=biografia(a), ops=ops_)) for a, v in pendientes) / 2.4  # ~2,4 car./token (calibrado con opc2)
     print(f"Costo estimado de lo pendiente: US$ {(tin_est * pin + len(pendientes) * 45 * pout) * factor:.2f}"
           f"{' (Batch API)' if args.batch else ''}")
+    costo_est = (tin_est * pin + len(pendientes) * 45 * pout) * factor
+    if args.tope_usd and costo_est * 1.5 > args.tope_usd:  # margen 1,5x: el estimador ya subestimó otras veces
+        print(f"Cortado: costo estimado US$ {costo_est:.2f} (x1,5 = {costo_est * 1.5:.2f}) supera el tope de US$ {args.tope_usd:.2f}")
+        return
     if args.solo_costo:
         return
     if pendientes and args.batch:
@@ -616,6 +622,17 @@ def main():
         Ap = agentes.set_index("agente").join(Pp.div(Pp.sum(axis=1), axis=0), how="inner")
         print("Transiciones del piloto (% promedio por voto 2023, sin ponderar):")
         print((Ap.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
+        if args.comparar:
+            ref = cache.with_name(cache.name.replace(f"_{args.capas}_", f"_{args.comparar}_"))
+            R = pd.DataFrame([{**{MAPA_OPC[k]: max(v, 0) for k, v in d["p"].items()}, "agente": d["agente"]}
+                              for d in map(json.loads, ref.read_text().splitlines()) if "p" in d and d["agente"] in ids])
+            R = R.groupby("agente")[COLS].mean()
+            Ar = agentes.set_index("agente").join(R.div(R.sum(axis=1), axis=0), how="inner")
+            print(f"Mismos agentes con '{args.comparar}':")
+            print((Ar.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
+            if "sexo" in Ap:
+                print("Con la capa nueva, por sexo (p media de cada lista):")
+                print((Ap.groupby(["voto_previo", "sexo"])[COLS].mean() * 100).round(0).to_string())
         return
     tin = sum(d["tokens_in"] for d in resp)
     tout = sum(d["tokens_out"] for d in resp)
