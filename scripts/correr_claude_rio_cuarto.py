@@ -232,6 +232,31 @@ def agregar_capas(agentes: pd.DataFrame, previa: pd.DataFrame, ramas: pd.DataFra
     return pd.DataFrame(filas)
 
 
+RANGOS = {"16-29": (16, 29), "30-49": (30, 49), "50+": (50, 99)}
+
+
+def agregar_sexo_edad(agentes: pd.DataFrame, se: pd.DataFrame) -> pd.DataFrame:
+    """Sexo según la proporción de mujeres del circuito y edad concreta según su pirámide quinquenal (Censo 2022).
+    Sorteo por hash del id del agente: reproducible y el mismo agente siempre recibe lo mismo."""
+    import hashlib
+    def u(clave, a):
+        return int(hashlib.sha256(f"simar-{clave}-v1:{a}".encode()).hexdigest()[:8], 16) / 16**8
+    sexos, anios = [], []
+    for a in agentes.to_dict("records"):
+        c = se.loc[a["circuito"]]
+        sexos.append("mujer" if u("sexo", a["agente"]) < c["p_mujer"] else "varon")
+        lo, hi = RANGOS[a["edad"]]
+        pesos = {e: c.get(f"n_{e // 5 * 5:02d} A {e // 5 * 5 + 4:02d}", 0) / 5 for e in range(lo, hi + 1)}
+        tot = sum(pesos.values())
+        acum, x = 0.0, u("edad", a["agente"]) * tot
+        for e, w in pesos.items():
+            acum += w
+            if acum >= x:
+                break
+        anios.append(e)
+    return agentes.assign(sexo=sexos, edad_anios=anios)
+
+
 def lugar(cid: str, c: pd.Series, seccion: dict | None) -> str:
     if seccion is None:  # departamento Río Cuarto
         return ("la ciudad de Río Cuarto" if cid in CIUDAD else
@@ -276,7 +301,10 @@ def biografia(a: dict) -> str:
     salud = "no tenés obra social ni prepaga" if a["sin_cobertura"] else "tenés obra social o prepaga"
     barrio = (f"En tu zona el {a['nbi']*100:.0f}% de los hogares tiene necesidades básicas insatisfechas "
               f"y la desocupación es del {a['desocupacion']*100:.0f}%.")
-    texto = (f"una persona de {EDADES[a['edad']]} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
+    quien = f"una persona de {EDADES[a['edad']]}"
+    if isinstance(a.get("sexo"), str):  # capa sexo y edad concreta del censo
+        quien = f"{'una mujer' if a['sexo'] == 'mujer' else 'un varón'} de {a['edad_anios']} años"
+    texto = (f"{quien} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
              f"y {salud}. {barrio}")
     if a.get("saliente") is True:
         vb = a.get("lp_vb11")
@@ -482,7 +510,7 @@ def main():
     CON_VALORES = ("ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2", "ancla_rama_swing_valores_opc3",
                    "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx",
                    "ancla_rama_swing_valores_opc2_voto",
-                   "ancla_rama_swing_valores_nombres_sub")
+                   "ancla_rama_swing_valores_nombres_sub", "ancla_rama_swing_valores_opc2_sexo")
     if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
@@ -492,7 +520,7 @@ def main():
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas.endswith("_opc2") or args.capas.endswith("_opc2_voto"):
+    if args.capas.endswith("_opc2") or args.capas.endswith("_opc2_voto") or args.capas.endswith("_opc2_sexo"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
     if args.capas.endswith("_voto"):
         cfg = dict(cfg, esquema=ESQUEMA_VOTO, variantes=[v.replace(
@@ -513,6 +541,10 @@ def main():
         agentes = agentes.join(extra, on="lapop")
         print(f"Capa LAPOP: {agentes.lapop.nunique()} encuestados distintos para {len(agentes)} agentes")
         agentes["con_nombres"] = args.capas.endswith("_nombres") or "_fichas" in args.capas or "_nombres_sub" in args.capas
+        if args.capas.endswith("_sexo"):
+            agentes = agregar_sexo_edad(agentes, pd.read_csv(ruta("data/censo_sexo_edad.csv"), dtype={"circuito": str})
+                                        .set_index("circuito"))
+            print("Mujeres entre los agentes (ponderado):", round(float(np.average(agentes.sexo == "mujer", weights=agentes.peso)), 3))
         if args.capas.endswith("_sub"):
             import hashlib
             agentes["saliente"] = True
