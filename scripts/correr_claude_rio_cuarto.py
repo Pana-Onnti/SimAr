@@ -65,6 +65,59 @@ OPCIONES_2025_V2 = dict(OPCIONES_2025,
       "En Córdoba es históricamente minoritario: en la primera vuelta de 2023 el peronismo nacional sacó alrededor "
       "del 13% en la provincia.")
 
+# v3 (2026-12-17): puente de continuidad. El diagnóstico en train mostró que los votantes 2023 del gobernador se
+# reparten (50% a B) cuando en la realidad fueron muy leales (~90%). Hecho público previo a la elección: la lista B
+# la encabeza el mismo exgobernador por el que votaron en 2023. Sigue sin nombres.
+OPCIONES_2025_V3 = dict(OPCIONES_2025_V2,
+    B="La lista encabezada por el mismo exgobernador de Córdoba que fue candidato a presidente en 2023, con el "
+      "peronismo cordobés y aliado con otros gobernadores: un camino del medio, federal y productivo, ni ajuste "
+      "salvaje ni vuelta al pasado.")
+
+# Con nombres reales (2026-12-17). Opus 4.6 (corte ago-2025) conoce a los candidatos pero no el resultado.
+# Listas y cabezas según el cierre de listas del 17/08/2025 (ver docs/fichas_listas_2025.md).
+OPCIONES_2025_NOMBRES = {
+    "A": "La Libertad Avanza, el partido del presidente Javier Milei. Encabeza Gonzalo Roca.",
+    "B": "Provincias Unidas, encabezada por Juan Schiaretti, exgobernador de Córdoba y candidato a presidente en 2023, "
+         "con el peronismo cordobés del gobernador Martín Llaryora y aliado con otros gobernadores.",
+    "C": "Defendamos Córdoba, la lista de Natalia de la Sota, que se fue del peronismo cordobés oficial.",
+    "D": "Fuerza Patria, el kirchnerismo en Córdoba. Encabeza Pablo Carro.",
+    "E": "Otra lista: los radicales de Ramón Mestre, el PRO de Oscar Agost Carreño (que compite separado de LLA), "
+         "Encuentro por la República, el Frente de Izquierda, libertarios disidentes u otras.",
+}
+# Fichas de identidad: quién es, cómo se presenta y cómo la ven sus votantes y sus críticos. Todo de fuentes
+# previas a la veda (detalle y enlaces en docs/fichas_listas_2025.md).
+FICHAS_2025 = {
+    "A": "La Libertad Avanza, el partido del presidente Javier Milei. Encabeza Gonzalo Roca, sin trayectoria "
+         "en cargos públicos; la campaña dice \"Roca es Milei\" y \"La Libertad Avanza o Argentina retrocede\". "
+         "Sus votantes la ven como el gobierno que bajó la inflación, puso orden y enfrenta al kirchnerismo y a la casta. "
+         "Sus críticos hablan de ajuste a jubilados y universidades, improvisación y del escándalo de los audios de "
+         "coimas en la agencia de discapacidad.",
+    "B": "Provincias Unidas. Encabeza Juan Schiaretti, exgobernador de Córdoba y candidato a presidente en 2023, con el "
+         "peronismo cordobés del gobernador Martín Llaryora y gobernadores de otros partidos. Se presenta como "
+         "\"oposición no salvaje\": acepta el equilibrio fiscal pero \"no a los hachazos\", y defiende el interior, el "
+         "campo y la producción. Sus votantes la ven como la gestión cordobesa, seria y federal, lejos del kirchnerismo. "
+         "Sus críticos la ven tibia y ambigua: acompañó leyes de Milei y se dice opositora.",
+    "C": "Defendamos Córdoba. Encabeza Natalia de la Sota, hija del exgobernador José Manuel de la Sota, que se fue del "
+         "peronismo cordobés oficial. Su eje es decir basta al ajuste de Milei, que castiga a la clase media, "
+         "diferenciándose también del kirchnerismo. Sus votantes valoran que votó en contra de las leyes de Milei. Sus "
+         "críticos dicen que divide al peronismo y que es una lista chica, sin estructura.",
+    "D": "Fuerza Patria, el kirchnerismo en Córdoba, alineado con Cristina Fernández de Kirchner. Encabeza Pablo Carro. "
+         "Se presenta como el freno nacional a Milei. Sus votantes lo ven como la defensa de los derechos y del Estado "
+         "presente. Sus críticos, muchos en Córdoba, lo asocian al gobierno anterior, la inflación y el centralismo "
+         "porteño. En la primera vuelta de 2023 el peronismo nacional sacó alrededor del 13% en la provincia.",
+    "E": OPCIONES_2025_NOMBRES["E"],
+}
+VOTO_2023_NOMBRES = {"LLA": "a Javier Milei", "HNP": "a Juan Schiaretti, entonces gobernador de Córdoba",
+                     "JxC": "a Patricia Bullrich (Juntos por el Cambio)", "UxP": "a Sergio Massa (Unión por la Patria)",
+                     "Otros": "a Myriam Bregman (izquierda) u otra opción minoritaria"}
+CONTEXTO_CAMPANA_2025_NOMBRES = (
+    "Contexto de la campaña, tal como se conocía antes de votar: en septiembre, en la elección de la provincia de "
+    "Buenos Aires, el peronismo de Axel Kicillof le ganó a La Libertad Avanza por más de 13 puntos. Después hubo "
+    "nervios en los mercados y presión sobre el dólar, y el gobierno de Donald Trump anunció un fuerte apoyo "
+    "financiero a la Argentina, dejando entender que dependía de que Milei siguiera. La campaña quedó polarizada: "
+    "el oficialismo la planteó como seguir con el cambio o volver al pasado; la oposición, como un freno al ajuste."
+)
+
 VARIANTES_2025 = [
     "Es octubre de 2025 en Argentina y se eligen diputados nacionales. La inflación bajó mucho respecto "
     "de 2023, pero hay ajuste y la actividad está despareja. Sos {bio}\n\nOpciones en Córdoba:\n{ops}\n\n"
@@ -121,6 +174,33 @@ ESQUEMA = {
 }
 
 
+# Voto único (2026-12-17): el agente elige una sola opción en vez de repartir probabilidades. Se guarda como p one-hot.
+ESQUEMA_VOTO = {
+    "type": "json_schema",
+    "schema": {"type": "object", "properties": {"voto": {"type": "string", "enum": list("ABCDE")}},
+               "required": ["voto"], "additionalProperties": False},
+}
+
+
+def leer_p(texto: str) -> dict:
+    d = json.loads(texto)
+    if "voto" in d:
+        return {k: float(k == d["voto"]) for k in "ABCDE"}
+    return d
+
+
+# Sub-identidad saliente (2026-12-17): la simpatía partidaria del donante LAPOP ya estaba en la biografía pero no movía
+# nada (UCR y PRO respondían igual). Acá va al principio y con fuerza, más el voto en el balotaje 2023.
+IDENTIDAD_SALIENTE = {1708: "Ante todo sos radical: te sentís parte de la UCR de toda la vida.",
+                      1709: "Ante todo te identificás con el PRO.",
+                      1707: "Ante todo te identificás con Juntos por el Cambio.",
+                      1710: "Ante todo te identificás con la Coalición Cívica.",
+                      1701: "Ante todo te identificás con el kirchnerismo.", 1705: "Ante todo te identificás con el kirchnerismo.",
+                      1702: "Ante todo sos peronista, pero no kirchnerista.", 1703: "Ante todo sos peronista, pero no kirchnerista.",
+                      1706: "Ante todo sos peronista, pero no kirchnerista.",
+                      1712: "Ante todo te identificás con Milei.", 1713: "Ante todo te identificás con la izquierda."}
+
+
 PRECIOS = {"claude-opus-5-5": (4e-6, 20e-6), "claude-opus-4-6": (5e-6, 25e-6), "claude-sonnet-5-5": (2e-6, 10e-6)}
 
 
@@ -150,6 +230,31 @@ def agregar_capas(agentes: pd.DataFrame, previa: pd.DataFrame, ramas: pd.DataFra
                 b["rama"] = rng.choice(pr.index, p=pr.to_numpy() / pr.sum())
             filas.append(b)
     return pd.DataFrame(filas)
+
+
+RANGOS = {"16-29": (16, 29), "30-49": (30, 49), "50+": (50, 99)}
+
+
+def agregar_sexo_edad(agentes: pd.DataFrame, se: pd.DataFrame) -> pd.DataFrame:
+    """Sexo según la proporción de mujeres del circuito y edad concreta según su pirámide quinquenal (Censo 2022).
+    Sorteo por hash del id del agente: reproducible y el mismo agente siempre recibe lo mismo."""
+    import hashlib
+    def u(clave, a):
+        return int(hashlib.sha256(f"simar-{clave}-v1:{a}".encode()).hexdigest()[:8], 16) / 16**8
+    sexos, anios = [], []
+    for a in agentes.to_dict("records"):
+        c = se.loc[a["circuito"]]
+        sexos.append("mujer" if u("sexo", a["agente"]) < c["p_mujer"] else "varon")
+        lo, hi = RANGOS[a["edad"]]
+        pesos = {e: c.get(f"n_{e // 5 * 5:02d} A {e // 5 * 5 + 4:02d}", 0) / 5 for e in range(lo, hi + 1)}
+        tot = sum(pesos.values())
+        acum, x = 0.0, u("edad", a["agente"]) * tot
+        for e, w in pesos.items():
+            acum += w
+            if acum >= x:
+                break
+        anios.append(e)
+    return agentes.assign(sexo=sexos, edad_anios=anios)
 
 
 def lugar(cid: str, c: pd.Series, seccion: dict | None) -> str:
@@ -196,12 +301,24 @@ def biografia(a: dict) -> str:
     salud = "no tenés obra social ni prepaga" if a["sin_cobertura"] else "tenés obra social o prepaga"
     barrio = (f"En tu zona el {a['nbi']*100:.0f}% de los hogares tiene necesidades básicas insatisfechas "
               f"y la desocupación es del {a['desocupacion']*100:.0f}%.")
-    texto = (f"una persona de {EDADES[a['edad']]} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
+    quien = f"una persona de {EDADES[a['edad']]}"
+    if isinstance(a.get("sexo"), str):  # capa sexo y edad concreta del censo
+        quien = f"{'una mujer' if a['sexo'] == 'mujer' else 'un varón'} de {a['edad_anios']} años"
+    texto = (f"{quien} que vive en {a['lugar']}. {educ.capitalize()}, {trabajo} "
              f"y {salud}. {barrio}")
+    if a.get("saliente") is True:
+        vb = a.get("lp_vb11")
+        ident = IDENTIDAD_SALIENTE.get(int(vb) if vb == vb and vb is not None else -1,
+                                       "No te identificás con ningún partido.")
+        primera, resto = texto.split(". ", 1)
+        texto = f"{primera}. {ident} {resto}"
     if isinstance(a.get("rama"), str):
         texto += f" Trabajás en {RAMAS[a['rama']]}."
     if isinstance(a.get("voto_previo"), str):
-        texto += f" En la primera vuelta presidencial de 2023 votaste {VOTO_2023[a['voto_previo']]}."
+        voto = (VOTO_2023_NOMBRES if a.get("con_nombres") is True else VOTO_2023)[a["voto_previo"]]
+        texto += f" En la primera vuelta presidencial de 2023 votaste {voto}."
+        if isinstance(a.get("balotaje"), str):
+            texto += f" En el balotaje votaste {a['balotaje']}."
     if isinstance(a.get("lapop"), str):  # capa 3: encuestado real de LAPOP 2023
         from preparar_lapop import actitudes, valores
         r = {k[3:]: v for k, v in a.items() if k.startswith("lp_")}
@@ -211,7 +328,7 @@ def biografia(a: dict) -> str:
 
 def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
     ops = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
-    pedido = dict(model=modelo, max_tokens=4000, output_config={"effort": "low", "format": ESQUEMA},
+    pedido = dict(model=modelo, max_tokens=4000, output_config={"effort": "low", "format": cfg.get("esquema", ESQUEMA)},
                   messages=[{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}])
     if modelo in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"):
         r = cliente.beta.messages.create(**pedido, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
@@ -219,7 +336,7 @@ def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
         r = cliente.messages.create(**pedido, thinking={"type": "adaptive"})
     if r.stop_reason == "refusal":
         return {"agente": a["agente"], "variante": v, "error": "refusal"}
-    d = json.loads(next(b.text for b in r.content if b.type == "text"))
+    d = leer_p(next(b.text for b in r.content if b.type == "text"))
     return {"agente": a["agente"], "variante": v, "p": d, "modelo": r.model,
             "tokens_in": r.usage.input_tokens, "tokens_out": r.usage.output_tokens}
 
@@ -290,13 +407,41 @@ def elegir_correccion(sim, real, train, pesos) -> str:
     return min(["ninguno", "sesgo", "afin"], key=err)
 
 
+def cliente_api():
+    """Cliente probado con un pedido gratis (contar tokens) antes de gastar. Las keys de organización exigen el header
+    anthropic-workspace-id: se toma de ANTHROPIC_WORKSPACE_ID o se busca (el único workspace, o el que se llame Default).
+    No imprime nombres ni IDs. Misma lógica que scripts/piloto_consumo_eph.py."""
+    import os
+
+    import anthropic
+
+    def probar(c):
+        c.messages.count_tokens(model="claude-opus-4-6", messages=[{"role": "user", "content": "hola"}])
+        return c
+
+    cliente = anthropic.Anthropic()
+    if ws := os.environ.get("ANTHROPIC_WORKSPACE_ID"):
+        return probar(cliente.with_options(default_headers={"anthropic-workspace-id": ws}))
+    try:
+        return probar(cliente)
+    except anthropic.BadRequestError as e:
+        if "workspace" not in str(e).lower():
+            raise
+    r = cliente.get("/v1/organizations/workspaces", cast_to=object,
+                    options={"params": {"include_default": "true", "limit": 1000}})
+    todos = [w for w in r["data"] if not w.get("archived_at")]
+    elegidos = todos if len(todos) == 1 else [w for w in todos if w["name"].lower() in ("default", "default workspace")]
+    if len(elegidos) != 1:
+        raise SystemExit(f"La key ve {len(todos)} workspaces y no sé cuál usar: definí ANTHROPIC_WORKSPACE_ID.")
+    return probar(cliente.with_options(default_headers={"anthropic-workspace-id": elegidos[0]["id"]}))
+
+
 def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
     """Manda lo pendiente por la Batch API, espera y agrega las respuestas al caché.
     Si se corta, se vuelve a correr: recupera el lote guardado en <cache>.lote.json."""
     import time
 
-    import anthropic
-    cliente = anthropic.Anthropic()
+    cliente = cliente_api()
     lote_f = cache.with_suffix(".lote.json")
     if lote_f.exists():
         lote = json.loads(lote_f.read_text())
@@ -308,7 +453,7 @@ def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
             ids[cid] = [a["agente"], v]
             reqs.append({"custom_id": cid, "params": {
                 "model": modelo, "max_tokens": 4000, "thinking": {"type": "adaptive"},
-                "output_config": {"effort": "low", "format": ESQUEMA},
+                "output_config": {"effort": "low", "format": cfg.get("esquema", ESQUEMA)},
                 "messages": [{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}]}})
         lotes = []
         for j in range(0, len(reqs), 10_000):
@@ -331,7 +476,7 @@ def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
                 if m.stop_reason == "refusal":
                     d = {"agente": agente, "variante": v, "error": "refusal"}
                 else:
-                    d = {"agente": agente, "variante": v, "p": json.loads(next(x.text for x in m.content if x.type == "text")),
+                    d = {"agente": agente, "variante": v, "p": leer_p(next(x.text for x in m.content if x.type == "text")),
                          "modelo": m.model, "tokens_in": m.usage.input_tokens, "tokens_out": m.usage.output_tokens}
                 f.write(json.dumps(d) + "\n")
     lote_f.rename(lote_f.with_suffix(".hecho.json"))
@@ -348,10 +493,17 @@ def main():
                     "'ancla_rama_lapop' además actitudes de un encuestado LAPOP 2023 compatible; "
                     "'ancla_rama_swing' mismos agentes, prompt que parte del voto 2023 y pregunta si cambia; "
                     "'ancla_rama_swing_valores' swing + identidad, valores y polarización de un encuestado LAPOP; "
-                    "'ancla_rama_swing_valores_opc2' lo mismo con C y D redescriptas")
+                    "'ancla_rama_swing_valores_opc2' lo mismo con C y D redescriptas; "
+                    "'_opc3' suma el puente de continuidad en B; '_nombres' listas y candidatos con nombre real; "
+                    "'_fichas' fichas de identidad con nombres; '_fichas_ctx' fichas + contexto de campaña")
     ap.add_argument("--ambito", choices=["rio_cuarto", "cordoba"], default="rio_cuarto")
     ap.add_argument("--batch", action="store_true", help="usar la Batch API (50%% más barata, asincrónica)")
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
+    ap.add_argument("--piloto", default="", help="p. ej. 'HNP:100,JxC:100,LLA:50,UxP:50': solo esos agentes por voto 2023, "
+                    "sorteados por hash entre circuitos de TRAIN; imprime transiciones y no evalúa test")
+    ap.add_argument("--sin-ejemplo", action="store_true", help="no imprimir la biografía de ejemplo (logs públicos)")
+    ap.add_argument("--tope-usd", type=float, default=0, help="si el costo estimado supera este tope, no manda nada")
+    ap.add_argument("--comparar", default="", help="con --piloto: capa ya cacheada contra la cual comparar los mismos agentes")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
@@ -386,17 +538,32 @@ def main():
         agentes = agentes[agentes.circuito.isin(comunes)]
         agentes = agregar_capas(agentes, s19.loc[comunes, ELECCIONES["2023"]["cols"]], ramas,
                                 minimo=0.0 if args.ambito == "rio_cuarto" else 0.03)
-    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2"):
+    CON_VALORES = ("ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2", "ancla_rama_swing_valores_opc3",
+                   "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx",
+                   "ancla_rama_swing_valores_opc2_voto",
+                   "ancla_rama_swing_valores_nombres_sub", "ancla_rama_swing_valores_opc2_sexo")
+    if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
-            vs = [v.replace("\n\nOpciones en Córdoba:", " " + CONTEXTO_CAMPANA_2025 + "\n\nOpciones en Córdoba:") for v in vs]
+            ctx = CONTEXTO_CAMPANA_2025_NOMBRES if "_fichas" in args.capas else CONTEXTO_CAMPANA_2025
+            vs = [v.replace("\n\nOpciones en Córdoba:", " " + ctx + "\n\nOpciones en Córdoba:") for v in vs]
         cfg = dict(cfg, variantes=vs)
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas.endswith("_opc2"):
+    if args.capas.endswith("_opc2") or args.capas.endswith("_opc2_voto") or args.capas.endswith("_opc2_sexo"):
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
-    if args.capas in ("ancla_rama_lapop", "ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2"):
+    if args.capas.endswith("_voto"):
+        cfg = dict(cfg, esquema=ESQUEMA_VOTO, variantes=[v.replace(
+            "Devolvé la probabilidad de que vote cada opción (suman 1).",
+            "El día de la elección votás una sola lista: devolvé la letra de la opción que votás.") for v in cfg["variantes"]])
+    if args.capas.endswith("_opc3"):
+        cfg = dict(cfg, opciones=OPCIONES_2025_V3)
+    if args.capas.endswith("_nombres") or args.capas.endswith("_nombres_sub"):
+        cfg = dict(cfg, opciones=OPCIONES_2025_NOMBRES)
+    if "_fichas" in args.capas:
+        cfg = dict(cfg, opciones=FICHAS_2025)
+    if args.capas == "ancla_rama_lapop" or args.capas in CON_VALORES:
         import preparar_lapop as L
         don = L.donantes(L.cargar())
         valores_ = "_valores" in args.capas
@@ -404,7 +571,23 @@ def main():
         extra = don.set_index("id").drop(columns=["peso", "edad", "educ", "jubilado", "partido"]).add_prefix("lp_")
         agentes = agentes.join(extra, on="lapop")
         print(f"Capa LAPOP: {agentes.lapop.nunique()} encuestados distintos para {len(agentes)} agentes")
-        print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
+        agentes["con_nombres"] = args.capas.endswith("_nombres") or "_fichas" in args.capas or "_nombres_sub" in args.capas
+        if args.capas.endswith("_sexo"):
+            agentes = agregar_sexo_edad(agentes, pd.read_csv(ruta("data/censo_sexo_edad.csv"), dtype={"circuito": str})
+                                        .set_index("circuito"))
+            print("Mujeres entre los agentes (ponderado):", round(float(np.average(agentes.sexo == "mujer", weights=agentes.peso)), 3))
+        if args.capas.endswith("_sub"):
+            import hashlib
+            agentes["saliente"] = True
+            Tb = pd.read_csv(ruta("data/transicion_balotaje_2023.csv"), index_col=0)  # de 2023: sin filtración
+            txt = {"Milei": "a Javier Milei", "Massa": "a Sergio Massa", "Blanco": "en blanco"}
+            def bal(a):
+                u = int(hashlib.sha256(f"simar-balotaje-v1:{a}".encode()).hexdigest()[:8], 16) / 16**8
+                fila = Tb.loc[a.split("-")[-1]].cumsum()
+                return txt[fila.index[(fila > u).argmax()]]
+            agentes["balotaje"] = [bal(x) for x in agentes.agente]
+        if not args.sin_ejemplo:  # la biografía trae respuestas de un encuestado LAPOP: no va a logs públicos
+            print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
     sufijo += f"_{args.capas}" if args.capas else ""
@@ -416,13 +599,26 @@ def main():
         for l in cache.read_text().splitlines():
             d = json.loads(l)
             hechas[(d["agente"], d["variante"])] = d
+    if args.piloto:
+        import hashlib
+        test_m = set((RAIZ / f"splits/test_dine_{args.ambito}_{args.eleccion}_m{args.muestra}.txt").read_text().split())
+        cupos = {k: int(n) for k, n in (x.split(":") for x in args.piloto.split(","))}
+        pool = agentes[~agentes.circuito.isin(test_m) & agentes.voto_previo.isin(cupos)]
+        pool = pool.assign(_h=[hashlib.sha256(f"simar-piloto-v1:{a}".encode()).hexdigest() for a in pool.agente])
+        agentes = pd.concat([g.sort_values("_h").head(cupos[k]) for k, g in pool.groupby("voto_previo")]).drop(columns="_h")
     pendientes = [(a, v) for a in agentes.to_dict("records") for v in range(args.variantes)
                   if (a["agente"], v) not in hechas]
     print(f"{len(comunes)} circuitos, {len(agentes)} agentes x {args.variantes} variantes; pendientes {len(pendientes)}")
     pin, pout = PRECIOS[args.modelo]
     factor = 0.5 if args.batch else 1.0
-    print(f"Costo estimado de lo pendiente: US$ {len(pendientes) * (650 * pin + 40 * pout) * factor:.2f}"
+    ops_ = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
+    tin_est = sum(len(cfg["variantes"][v].format(bio=biografia(a), ops=ops_)) for a, v in pendientes) / 2.4  # ~2,4 car./token (calibrado con opc2)
+    print(f"Costo estimado de lo pendiente: US$ {(tin_est * pin + len(pendientes) * 45 * pout) * factor:.2f}"
           f"{' (Batch API)' if args.batch else ''}")
+    costo_est = (tin_est * pin + len(pendientes) * 45 * pout) * factor
+    if args.tope_usd and costo_est * 1.5 > args.tope_usd:  # margen 1,5x: el estimador ya subestimó otras veces
+        print(f"Cortado: costo estimado US$ {costo_est:.2f} (x1,5 = {costo_est * 1.5:.2f}) supera el tope de US$ {args.tope_usd:.2f}")
+        return
     if args.solo_costo:
         return
     if pendientes and args.batch:
@@ -433,7 +629,7 @@ def main():
             hechas[(d["agente"], d["variante"])] = d
     elif pendientes:
         import anthropic
-        cliente = anthropic.Anthropic()
+        cliente = cliente_api()
         with ThreadPoolExecutor(args.workers) as ex, cache.open("a") as f:
             futs = [ex.submit(preguntar, cliente, a, v, cfg, args.modelo) for a, v in pendientes]
             for i, fu in enumerate(as_completed(futs), 1):
@@ -449,6 +645,25 @@ def main():
                     print(f"  {i}/{len(pendientes)}")
 
     resp = [d for d in hechas.values() if "p" in d and d["variante"] < args.variantes]
+    if args.piloto:
+        ids = set(agentes.agente)
+        Pp = pd.DataFrame([{**{MAPA_OPC[k]: max(v, 0) for k, v in d["p"].items()}, "agente": d["agente"]}
+                           for d in resp if d["agente"] in ids]).groupby("agente")[COLS].mean()
+        Ap = agentes.set_index("agente").join(Pp.div(Pp.sum(axis=1), axis=0), how="inner")
+        print("Transiciones del piloto (% promedio por voto 2023, sin ponderar):")
+        print((Ap.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
+        if args.comparar:
+            ref = cache.with_name(cache.name.replace(f"_{args.capas}_", f"_{args.comparar}_"))
+            R = pd.DataFrame([{**{MAPA_OPC[k]: max(v, 0) for k, v in d["p"].items()}, "agente": d["agente"]}
+                              for d in map(json.loads, ref.read_text().splitlines()) if "p" in d and d["agente"] in ids])
+            R = R.groupby("agente")[COLS].mean()
+            Ar = agentes.set_index("agente").join(R.div(R.sum(axis=1), axis=0), how="inner")
+            print(f"Mismos agentes con '{args.comparar}':")
+            print((Ar.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
+            if "sexo" in Ap:
+                print("Con la capa nueva, por sexo (p media de cada lista):")
+                print((Ap.groupby(["voto_previo", "sexo"])[COLS].mean() * 100).round(0).to_string())
+        return
     tin = sum(d["tokens_in"] for d in resp)
     tout = sum(d["tokens_out"] for d in resp)
     print(f"Respuestas válidas: {len(resp)}; rechazos: {sum('error' in d for d in hechas.values())}; "

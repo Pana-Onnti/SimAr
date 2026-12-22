@@ -316,6 +316,91 @@ significativa a favor de SimAR. Costó ~US$ 10,20 (Batch).
 quedó gastado para esta comparación. La confirmación limpia requiere circuitos que nunca miramos: los ~390 de Córdoba
 fuera de la muestra de 150.
 
+## Diagnóstico de identidades (gratis, solo train, `scripts/diagnostico_identidades.py`)
+
+El test de 42 quedó gastado, así que este diagnóstico usa solo los 108 circuitos de train y las respuestas ya guardadas.
+`--tablero` da la vara para iterar: error crudo ponderado en train de valores 3,71, valores + C/D v2 3,80 y elección
+anterior (5 folds) 3,54. La reescritura de C y D no mejora en train.
+
+**Transiciones 2023 → 2025.** La verdad por persona no existe, así que se estima por inferencia ecológica en train:
+en cada circuito, $s^{2025}_k = \sum_j s^{2023}_j \, T_{jk}$, con $T \ge 0$ y filas que suman 1.
+
+| Votó en 2023 | Real (ecológico): va a | SimAR (valores + C/D v2): va a |
+|---|---|---|
+| LLA | LLA 71%, Otros 19% | LLA 74%, PU 12% |
+| HNP (Schiaretti) | **PU 90%**, LLA 0% | **PU 50%, LLA 20%**, DC 10% |
+| JxC | **LLA 81%**, Otros 18% | **LLA 49%, PU 27%** |
+| UxP | DC 36%, FP 35%, PU 13% | PU 38%, FP 35%, DC 14% |
+
+- **El total de LLA (41 contra 40,5) acierta en parte por las razones equivocadas:** sobra LLA entre los votantes de
+  Schiaretti y falta entre los de JxC, y los dos errores se compensan.
+- Los votantes de Schiaretti son muy leales en la realidad (90%) y SimAR los reparte. Eso aplana a PU entre circuitos:
+  desvío real 15,7 pp contra 3,5 simulado.
+- Más allá del voto 2023, la biografía casi no mueve la respuesta: el voto 2023 solo explica el 85% de la variación de
+  $p(\text{LLA})$ entre agentes, y edad, educación, trabajo y lugar suman 1 punto. No hay efecto de edad.
+- El error de LLA crece donde hay más pobreza e informalidad y menos educación superior (correlación −0,62 con
+  educación superior). En lo rural SimAR pone LLA +8 y PU −10.
+
+### Pilotos de consignas sobre las listas (17/12, 300 agentes de train, US$4,43 en total)
+
+`--piloto HNP:100,JxC:100,LLA:50,UxP:50`: 300 agentes de train sorteados por hash. Con las respuestas ya guardadas, el
+piloto reproduce las transiciones de la corrida completa: votantes de Schiaretti a PU, 51% contra 50%.
+
+| Votó en 2023 → | Real (ecológico) | Valores + C/D v2 | Puente | Nombres | Fichas | Fichas + contexto |
+|---|---|---|---|---|---|---|
+| HNP → PU | 90% | 51% | 55% | 54% | 55% | 53% |
+| JxC → LLA | 81% | 45% | 39% | 40% | 37% | 39% |
+
+**Ninguna versión pasa a los 150 circuitos.** Decirle que B es el mismo exgobernador, nombrar a los candidatos o darle
+fichas con las dos lecturas casi no mueve nada, y con JxC empeora: con nombres, el 32% se va a "Otros" (el PRO fue por
+separado).
+
+**Diagnóstico de tibieza** (`scripts/diagnostico_tibieza.py`, gratis): si en vez de promediar probabilidades se toma la
+opción más probable de cada agente, las transiciones dan HNP → PU 89% y JxC → LLA 85%, casi las reales. **La identidad
+elige bien. El problema es que el agente reparte probabilidad**: nadie pone más de ~0,6 a su opción, y eso no equivale
+a la proporción de gente que la vota. Tomar solo el más probable mata a los chicos (Otros 0% contra 16%), así que el
+error por circuito empeora (10,7). Afilar solo entre LLA y PU, con la masa de los chicos intacta, baja el error de
+valores en train de 3,71 a 3,52 ($g = 1{,}5$), apenas debajo de la base (3,54).
+
+**Validación cruzada del afilado** (`scripts/cv_afilado.py`, 5 folds en train): valores 3,71 → 3,59, diferencia IC95%
+$[-0{,}32;\ 0{,}10]$, o sea ruido. Empata con la base (3,54). Con swing sola el afilado ayuda mucho (6,04 → 3,81, $g = 8$), pero
+queda peor que valores. **No se queda:** es un retoque de la cuenta, no de la balanza.
+
+### Piloto "voto único" (17/12, mismos 300 agentes, US$0,70)
+
+`--capas ancla_rama_swing_valores_opc2_voto`: el agente devuelve una sola letra en vez de probabilidades.
+
+| Votó en 2023 → | Real (ecológico) | Probabilidades | Voto único |
+|---|---|---|---|
+| HNP → PU | 90% | 51% | **92%** |
+| JxC → LLA / PU / Otros | 81 / 0 / 18 | 45 / 30 / 17 | 61 / 38 / 1 |
+| LLA → LLA | 71% | 74% | 100% |
+| UxP → PU / DC / FP | 13 / 36 / 35 | 36 / 13 / 38 | 50 / 0 / 50 |
+
+El voto único coincide en un 94% con la opción más probable del mismo agente: es el argmax, no información nueva.
+Arregla a los votantes de Schiaretti, pero borra a los chicos (DC 0%, Otros ~0%) y a los libertarios que se fueron.
+Cada tipo de agente tiene una sola preferencia; **lo que falta es variedad de identidades dentro de cada voto 2023**:
+radicales y PRO dentro de JxC (que fueron con listas propias, "Otros"), delasotistas y kirchneristas dentro de UxP, y
+libertarios desencantados dentro de LLA. Además, el modelo cree que un tercio de los votantes de JxC iría a Schiaretti,
+y en la realidad no fue casi ninguno.
+
+### Sub-identidades partidarias (17/12, gratis + piloto de US$0,58)
+
+**Chequeo gratis.** Los agentes con valores ya traían la simpatía partidaria de su donante LAPOP ("te sentís cercano/a a
+la UCR", al PRO, al kirchnerismo, etc.). Con las respuestas guardadas, separando por esa simpatía, **no cambia nada**:
+entre los que votaron a JxC en 2023, los radicales, los del PRO y los "JxC" responden igual (LLA ~45%, PU ~30%, Otros
+~17%), y con nombres reales también (los radicales no eligen más la lista de Mestre). Lo mismo pasa con kirchneristas y
+peronistas no K.
+
+**Piloto con identidad saliente** (`--capas ancla_rama_swing_valores_nombres_sub`, 100 agentes de JxC y 100 de UxP):
+la identidad va al principio y con fuerza ("Ante todo sos radical..."), más el voto en el balotaje 2023 sorteado según
+transiciones ecológicas de 2023 (`scripts/transicion_balotaje.py`, datos DINE de la segunda vuelta: el 96% de JxC fue a
+Milei). Resultado: JxC → LLA 38% (real 81%), PU 14% (real 0%), Otros 42% (real 18%). Radicales, PRO y JxC siguen
+respondiendo igual. **Se descarta.**
+
+**Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
+*ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
