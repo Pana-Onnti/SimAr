@@ -1,0 +1,92 @@
+# Pilotos pagos contra la API de Anthropic (gastan del saldo de Onnti, que aceptó el 22/12 que arranquen sin su click).
+# Se disparan SOLO al cambiar pilotos/pedido.txt en una rama claude/** del propio repo (los forks no pueden pushear
+# acá y los PR no disparan este workflow), o a mano desde Actions. Cada piloto tiene tope de US$2: si la estimación con
+# margen lo pasa, no manda nada.
+# El repo es público: el log no muestra nada por persona. LAPOP se baja en la corrida (licencia aceptada por el dueño,
+# uso de investigación no comercial), no se sube como artefacto y se borra al final.
+name: Pilotos
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pilotos/pedido.txt"]
+  workflow_dispatch:
+    inputs:
+      piloto:
+        description: "Nombre del piloto (ver pilotos/README.md)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilotos
+  cancel-in-progress: false
+
+jobs:
+  piloto:
+    if: github.repository == 'Pana-Onnti/SimAr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install numpy pandas "anthropic==0.125.0"
+      - name: Leer el pedido
+        id: pedido
+        shell: bash
+        env:
+          INPUT: ${{ inputs.piloto }}
+        run: |
+          p="${INPUT:-$(grep -v '^#' pilotos/pedido.txt | head -1 | tr -d '[:space:]')}"
+          case "$p" in
+            sexo-edad) ;;
+            *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+          esac
+          echo "piloto=$p" >> "$GITHUB_OUTPUT"
+          echo "Piloto: $p" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Bajar LAPOP Argentina 2023 (no queda en el repo ni en artefactos)
+        run: |
+          mkdir -p data/raw/lapop
+          curl -sfL -b "lp_usage_agreed=1" -o data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta \
+            "https://www.vanderbilt.edu/center-for-global-democracy/data/?lp_download=2417"
+          head -c 64 data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta | grep -q "stata_dta" \
+            || { echo "La descarga de LAPOP no es un .dta" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+      - name: Correr el piloto
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          PILOTO: ${{ steps.pedido.outputs.piloto }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "Falta el secreto ANTHROPIC_API_KEY" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+          set -o pipefail
+          base="--eleccion 2025 --modelo claude-opus-4-6 --ambito cordoba --muestra 150 --por-celda 1 --variantes 1 --batch --tope-usd 2 --sin-ejemplo"
+          case "$PILOTO" in
+            sexo-edad)
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_sexo \
+                --piloto HNP:100,JxC:100,LLA:50,UxP:50 --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
+          esac
+      - name: Borrar LAPOP
+        if: always()
+        run: rm -rf data/raw/lapop
+      - name: Publicar el resumen
+        if: always()
+        run: |
+          if [ -f resultado.txt ]; then
+            { echo '```'; cat resultado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: piloto-${{ steps.pedido.outputs.piloto }}
+          path: |
+            resultado.txt
+            data/cordoba/respuestas_claude_*_m150.jsonl
+          if-no-files-found: ignore
