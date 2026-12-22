@@ -1,0 +1,53 @@
+# Corre el piloto de consumo contra la EPH. Solo a mano: Actions > Piloto de consumo (EPH) > Run workflow.
+# Cada corrida gasta de nuevo (~US$1,80; deja de mandar pedidos al llegar a US$2).
+# El repo es público: el resumen, el log y el artefacto los puede ver cualquiera.
+name: Piloto de consumo (EPH)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: piloto-consumo
+
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pandas "anthropic==0.125.0"
+      - name: Bajar la EPH y estimar el costo (no gasta)
+        run: python scripts/piloto_consumo_eph.py --estimar
+      - name: Correr el piloto
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "Falta el secreto ANTHROPIC_API_KEY" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python -u scripts/piloto_consumo_eph.py --tope-usd 2 2>&1 | tee resultado.txt
+      - name: Publicar el resumen
+        if: always()
+        run: |
+          if [ -f resultado.txt ]; then
+            { echo '```'; cat resultado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: piloto-consumo
+          path: |
+            resultado.txt
+            data/contraste/respuestas_piloto_consumo_*.jsonl
+          if-no-files-found: ignore
