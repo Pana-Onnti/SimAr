@@ -29,4 +29,6 @@ Revisado el 22/12/2026. El modelo de trabajo (Opus 4.6) tiene corte en agosto de
 | LAPOP Argentina 2026 (1.031 casos) | 20/03 a 20/05/2026 | Género y edad | Existe según el [informe técnico](https://cdn.vanderbilt.edu/vu-wpfsx/wp-content/uploads/sites/157/2026/09/AB2026-General-Technical-Report-v4.0-FINAL-260908.pdf). Falta ubicar el archivo |
 | Confianza del Consumidor (UTDT) y ventas en supermercados (INDEC) | Mensuales, 2026 | Región e ingreso; provincia | Sin sexo ni edad: sirven para seguir la tendencia |
 
+Piloto listo, sin correr: `scripts/piloto_consumo_eph.py` (300 agentes con perfiles de la EPH del 2T 2025, contra el 2T 2026).
+
 Agradecimiento requerido por LAPOP: "These data were supplied by LAPOP Lab at Vanderbilt University, which takes no responsibility for any interpretation of the data."
