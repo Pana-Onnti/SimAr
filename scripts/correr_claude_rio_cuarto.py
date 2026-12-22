@@ -182,8 +182,26 @@ ESQUEMA_VOTO = {
 }
 
 
+# Emociones primero (2026-12-22, idea de Onnti): el voto es más emocional que razonado, y las razones que da la gente
+# muchas veces se arman después (Nisbett y Wilson 1977; Haidt). El agente dice qué siente por cada opción y vota sin
+# justificar. Las emociones salen solo de su perfil; no se guardan, solo el voto.
+EMOCIONES = ["esperanza", "bronca", "miedo", "rechazo"]
+ESQUEMA_EMO = {
+    "type": "json_schema",
+    "schema": {"type": "object", "properties": {
+        "emociones": {"type": "object", "properties": {
+            k: {"type": "object", "properties": {e: {"type": "integer", "enum": [0, 1, 2, 3]} for e in EMOCIONES},
+                "required": EMOCIONES, "additionalProperties": False} for k in "ABCDE"},
+            "required": list("ABCDE"), "additionalProperties": False},
+        **{k: {"type": "number"} for k in "ABCDE"}},
+        "required": ["emociones"] + list("ABCDE"), "additionalProperties": False},
+}
+
+
 def leer_p(texto: str) -> dict:
     d = json.loads(texto)
+    if "emociones" in d:
+        return {k: d[k] for k in "ABCDE"}
     if "voto" in d:
         return {k: float(k == d["voto"]) for k in "ABCDE"}
     return d
@@ -551,7 +569,8 @@ def main():
     CON_VALORES = ("ancla_rama_swing_valores", "ancla_rama_swing_valores_opc2", "ancla_rama_swing_valores_opc3",
                    "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx",
                    "ancla_rama_swing_valores_opc2_voto",
-                   "ancla_rama_swing_valores_nombres_sub", "ancla_rama_swing_valores_opc2_sexo")
+                   "ancla_rama_swing_valores_nombres_sub", "ancla_rama_swing_valores_opc2_sexo",
+                   "ancla_rama_swing_valores_opc2_emo")
     if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
@@ -561,8 +580,16 @@ def main():
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas.endswith("_opc2") or args.capas.endswith("_opc2_voto") or args.capas.endswith("_opc2_sexo"):
+    if args.capas.endswith(("_opc2", "_opc2_voto", "_opc2_sexo", "_opc2_emo")):
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
+    if args.capas.endswith("_emo"):  # cambia solo el paso de razonar por el de sentir; el ancla en 2023 queda igual
+        cfg = dict(cfg, esquema=ESQUEMA_EMO, salida=300, variantes=[v.replace(
+            "Después pensá si algo concreto de estos dos años, en tu vida o en tu entorno, te haría cambiar, y a cuál. "
+            "Devolvé la probabilidad de que vote cada opción (suman 1).",
+            "Después, sin razonarlo, fijate qué sentís hoy por cada opción: esperanza, bronca, miedo y rechazo, de 0 "
+            "(nada) a 3 (mucho). Con eso, sin justificar nada, devolvé la probabilidad de que vote cada opción (suman 1).")
+            for v in cfg["variantes"]])
+        assert "sin razonarlo" in cfg["variantes"][0]
     if args.capas.endswith("_voto"):
         cfg = dict(cfg, esquema=ESQUEMA_VOTO, variantes=[v.replace(
             "Devolvé la probabilidad de que vote cada opción (suman 1).",
@@ -626,7 +653,7 @@ def main():
     tin_est = sum(len(cfg["variantes"][v].format(bio=biografia(a), ops=ops_)) for a, v in pendientes) / 2.4  # ~2,4 car./token (calibrado con opc2)
     # Tokens de salida por llamada: lo medido en este mismo archivo si hay al menos 10 respuestas, si no un supuesto.
     medidas = [d["tokens_out"] for d in hechas.values() if "tokens_out" in d]
-    tout_ll = round(np.mean(medidas)) if len(medidas) >= 10 else SALIDA_SUPUESTA[args.esfuerzo]
+    tout_ll = round(np.mean(medidas)) if len(medidas) >= 10 else cfg.get("salida", SALIDA_SUPUESTA[args.esfuerzo])
     gastado = sum(d.get("tokens_in", 0) * pin + d.get("tokens_out", 0) * pout for d in hechas.values()) * factor
     costo_est = (tin_est * pin + len(pendientes) * tout_ll * pout) * factor
     print(f"Costo estimado de lo pendiente: US$ {costo_est:.2f}{' (Batch API)' if args.batch else ''} "

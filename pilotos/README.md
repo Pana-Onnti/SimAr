@@ -8,6 +8,7 @@ tiene tope de US$2, y antes de cada uno se le avisa a Onnti cuánto cuesta.
 |---|---|---|
 | `sexo-edad` | 300 agentes de train de Córdoba m150 con sexo y edad concreta del Censo 2022, comparados con los mismos sin esos datos | US$0,90 |
 | `esfuerzo-alto` | Los mismos agentes que `valores_opc2` (200 de train), con `effort: high` en vez de `low`. Primero 20 para medir cuánto piensa; después el resto, achicado si no entra en el tope | hasta US$2 |
+| `emociones` | Los mismos 200 agentes con esfuerzo bajo, pero en vez de "pensá si algo te haría cambiar" dicen qué sienten por cada opción (esperanza, bronca, miedo, rechazo, de 0 a 3) y votan sin justificar. Mismo criterio que `esfuerzo-alto` | ~US$1, hasta US$2 |
 
 Para sumar un piloto: agregar el nombre al `case` de los dos pasos del workflow y una fila acá.
 
