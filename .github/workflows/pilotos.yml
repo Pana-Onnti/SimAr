@@ -27,7 +27,7 @@ jobs:
   piloto:
     if: github.repository == 'Pana-Onnti/SimAr'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,6 +45,7 @@ jobs:
           p="${INPUT:-$(grep -v '^#' pilotos/pedido.txt | head -1 | tr -d '[:space:]')}"
           case "$p" in
             sexo-edad) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_sexo_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
+            esfuerzo-alto) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_esf-high_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
             *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           echo "piloto=$p" >> "$GITHUB_OUTPUT"
@@ -72,6 +73,13 @@ jobs:
             sexo-edad)
               python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_sexo \
                 --piloto HNP:100,JxC:100,LLA:50,UxP:50 --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
+            esfuerzo-alto)
+              # 1) 20 agentes para medir cuánto piensa el modelo; 2) los 200, achicados si no entran en el tope.
+              # El tope de US$2 cuenta lo ya gastado en las dos etapas (mismo archivo de respuestas).
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2 --esfuerzo high \
+                --piloto HNP:6,JxC:6,LLA:4,UxP:4 2>&1 | tee resultado.txt
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2 --esfuerzo high \
+                --piloto HNP:60,JxC:60,LLA:40,UxP:40 --ajustar-al-tope --comparar ancla_rama_swing_valores_opc2 2>&1 | tee -a resultado.txt ;;
           esac
       - name: Borrar LAPOP
         if: always()

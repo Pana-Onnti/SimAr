@@ -201,6 +201,9 @@ IDENTIDAD_SALIENTE = {1708: "Ante todo sos radical: te sentís parte de la UCR d
                       1712: "Ante todo te identificás con Milei.", 1713: "Ante todo te identificás con la izquierda."}
 
 
+# Con esfuerzo alto el modelo piensa más antes de contestar: hace falta más techo de tokens (el pensamiento cuenta).
+MAX_TOKENS = {"low": 4000, "medium": 16000, "high": 16000, "max": 32000}
+SALIDA_SUPUESTA = {"low": 45, "medium": 1500, "high": 3000, "max": 6000}  # tokens de salida por llamada si no hay medición
 PRECIOS = {"claude-opus-5-5": (4e-6, 20e-6), "claude-opus-4-6": (5e-6, 25e-6), "claude-sonnet-5-5": (2e-6, 10e-6)}
 
 
@@ -326,9 +329,9 @@ def biografia(a: dict) -> str:
     return texto
 
 
-def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
+def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str, esfuerzo: str = "low") -> dict:
     ops = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
-    pedido = dict(model=modelo, max_tokens=4000, output_config={"effort": "low", "format": cfg.get("esquema", ESQUEMA)},
+    pedido = dict(model=modelo, max_tokens=MAX_TOKENS[esfuerzo], output_config={"effort": esfuerzo, "format": cfg.get("esquema", ESQUEMA)},
                   messages=[{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}])
     if modelo in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"):
         r = cliente.beta.messages.create(**pedido, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
@@ -336,6 +339,8 @@ def preguntar(cliente, a: dict, v: int, cfg: dict, modelo: str) -> dict:
         r = cliente.messages.create(**pedido, thinking={"type": "adaptive"})
     if r.stop_reason == "refusal":
         return {"agente": a["agente"], "variante": v, "error": "refusal"}
+    if r.stop_reason == "max_tokens":
+        return {"agente": a["agente"], "variante": v, "error": "max_tokens"}
     d = leer_p(next(b.text for b in r.content if b.type == "text"))
     return {"agente": a["agente"], "variante": v, "p": d, "modelo": r.model,
             "tokens_in": r.usage.input_tokens, "tokens_out": r.usage.output_tokens}
@@ -436,7 +441,7 @@ def cliente_api():
     return probar(cliente.with_options(default_headers={"anthropic-workspace-id": elegidos[0]["id"]}))
 
 
-def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
+def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc, esfuerzo: str = "low"):
     """Manda lo pendiente por la Batch API, espera y agrega las respuestas al caché.
     Si se corta, se vuelve a correr: recupera el lote guardado en <cache>.lote.json."""
     import time
@@ -452,8 +457,8 @@ def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
             cid = f"r{i}"
             ids[cid] = [a["agente"], v]
             reqs.append({"custom_id": cid, "params": {
-                "model": modelo, "max_tokens": 4000, "thinking": {"type": "adaptive"},
-                "output_config": {"effort": "low", "format": cfg.get("esquema", ESQUEMA)},
+                "model": modelo, "max_tokens": MAX_TOKENS[esfuerzo], "thinking": {"type": "adaptive"},
+                "output_config": {"effort": esfuerzo, "format": cfg.get("esquema", ESQUEMA)},
                 "messages": [{"role": "user", "content": cfg["variantes"][v].format(bio=biografia(a), ops=ops)}]}})
         lotes = []
         for j in range(0, len(reqs), 10_000):
@@ -473,8 +478,9 @@ def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
                     print("  falló", r.custom_id, r.result.type)
                     continue
                 m = r.result.message
-                if m.stop_reason == "refusal":
-                    d = {"agente": agente, "variante": v, "error": "refusal"}
+                if m.stop_reason in ("refusal", "max_tokens"):
+                    d = {"agente": agente, "variante": v, "error": m.stop_reason,
+                         "tokens_in": m.usage.input_tokens, "tokens_out": m.usage.output_tokens}
                 else:
                     d = {"agente": agente, "variante": v, "p": leer_p(next(x.text for x in m.content if x.type == "text")),
                          "modelo": m.model, "tokens_in": m.usage.input_tokens, "tokens_out": m.usage.output_tokens}
@@ -502,6 +508,10 @@ def main():
     ap.add_argument("--piloto", default="", help="p. ej. 'HNP:100,JxC:100,LLA:50,UxP:50': solo esos agentes por voto 2023, "
                     "sorteados por hash entre circuitos de TRAIN; imprime transiciones y no evalúa test")
     ap.add_argument("--sin-ejemplo", action="store_true", help="no imprimir la biografía de ejemplo (logs públicos)")
+    ap.add_argument("--esfuerzo", choices=list(MAX_TOKENS), default="low",
+                    help="effort de la API; distinto de low va a otro archivo de respuestas (sufijo _esf-...)")
+    ap.add_argument("--ajustar-al-tope", action="store_true",
+                    help="con --piloto: si no entra en el tope, achica los cupos en vez de cortar")
     ap.add_argument("--tope-usd", type=float, default=0, help="si el costo estimado supera este tope, no manda nada")
     ap.add_argument("--comparar", default="", help="con --piloto: capa ya cacheada contra la cual comparar los mismos agentes")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
@@ -591,6 +601,7 @@ def main():
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
     sufijo += f"_{args.capas}" if args.capas else ""
+    sufijo += f"_esf-{args.esfuerzo}" if args.esfuerzo != "low" else ""
     sufijo += f"_m{args.muestra}" if args.muestra else ""
     cache = ruta(f"data/respuestas_claude{sufijo}.jsonl")
     cache.parent.mkdir(exist_ok=True)
@@ -613,16 +624,29 @@ def main():
     factor = 0.5 if args.batch else 1.0
     ops_ = "\n".join(f"{k}: {t}" for k, t in cfg["opciones"].items())
     tin_est = sum(len(cfg["variantes"][v].format(bio=biografia(a), ops=ops_)) for a, v in pendientes) / 2.4  # ~2,4 car./token (calibrado con opc2)
-    print(f"Costo estimado de lo pendiente: US$ {(tin_est * pin + len(pendientes) * 45 * pout) * factor:.2f}"
-          f"{' (Batch API)' if args.batch else ''}")
-    costo_est = (tin_est * pin + len(pendientes) * 45 * pout) * factor
-    if args.tope_usd and costo_est * 1.5 > args.tope_usd:  # margen 1,5x: el estimador ya subestimó otras veces
-        print(f"Cortado: costo estimado US$ {costo_est:.2f} (x1,5 = {costo_est * 1.5:.2f}) supera el tope de US$ {args.tope_usd:.2f}")
+    # Tokens de salida por llamada: lo medido en este mismo archivo si hay al menos 10 respuestas, si no un supuesto.
+    medidas = [d["tokens_out"] for d in hechas.values() if "tokens_out" in d]
+    tout_ll = round(np.mean(medidas)) if len(medidas) >= 10 else SALIDA_SUPUESTA[args.esfuerzo]
+    gastado = sum(d.get("tokens_in", 0) * pin + d.get("tokens_out", 0) * pout for d in hechas.values()) * factor
+    costo_est = (tin_est * pin + len(pendientes) * tout_ll * pout) * factor
+    print(f"Costo estimado de lo pendiente: US$ {costo_est:.2f}{' (Batch API)' if args.batch else ''} "
+          f"({tout_ll} tokens de salida por llamada{', medido' if len(medidas) >= 10 else ', supuesto'}); "
+          f"ya gastado en este archivo: US$ {gastado:.2f}")
+    if args.piloto and args.ajustar_al_tope and args.tope_usd and pendientes and gastado + costo_est * 1.5 > args.tope_usd:
+        f = max(args.tope_usd - gastado, 0) / (costo_est * 1.5)  # achica todos los cupos en la misma proporción
+        cupos = {k: max(int(n * f), 0) for k, n in cupos.items()}
+        agentes = pd.concat([g.head(cupos[k]) for k, g in agentes.groupby("voto_previo", sort=False)])
+        pend_ = {(a["agente"], v) for a, v in pendientes}
+        pendientes = [(a, v) for a in agentes.to_dict("records") for v in range(args.variantes) if (a["agente"], v) in pend_]
+        costo_est *= len(pendientes) / max(len(pend_), 1)
+        print(f"Cupos achicados al tope: {cupos}; pendientes {len(pendientes)}, estimado US$ {costo_est:.2f}")
+    if args.tope_usd and pendientes and gastado + costo_est * 1.5 > args.tope_usd:  # margen 1,5x: el estimador ya subestimó
+        print(f"Cortado: ya gastado US$ {gastado:.2f} + estimado x1,5 US$ {costo_est * 1.5:.2f} supera el tope de US$ {args.tope_usd:.2f}")
         return
     if args.solo_costo:
         return
     if pendientes and args.batch:
-        correr_batch(pendientes, cfg, args.modelo, cache, MAPA_OPC)
+        correr_batch(pendientes, cfg, args.modelo, cache, MAPA_OPC, args.esfuerzo)
         hechas = {}
         for l in cache.read_text().splitlines():
             d = json.loads(l)
@@ -631,7 +655,7 @@ def main():
         import anthropic
         cliente = cliente_api()
         with ThreadPoolExecutor(args.workers) as ex, cache.open("a") as f:
-            futs = [ex.submit(preguntar, cliente, a, v, cfg, args.modelo) for a, v in pendientes]
+            futs = [ex.submit(preguntar, cliente, a, v, cfg, args.modelo, args.esfuerzo) for a, v in pendientes]
             for i, fu in enumerate(as_completed(futs), 1):
                 try:
                     d = fu.result()
@@ -653,13 +677,24 @@ def main():
         print("Transiciones del piloto (% promedio por voto 2023, sin ponderar):")
         print((Ap.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
         if args.comparar:
-            ref = cache.with_name(cache.name.replace(f"_{args.capas}_", f"_{args.comparar}_"))
+            ref = cache.with_name(cache.name.replace(f"_{args.capas}_", f"_{args.comparar}_")
+                                  .replace(f"_esf-{args.esfuerzo}_", "_"))  # la referencia es siempre esfuerzo bajo
             R = pd.DataFrame([{**{MAPA_OPC[k]: max(v, 0) for k, v in d["p"].items()}, "agente": d["agente"]}
                               for d in map(json.loads, ref.read_text().splitlines()) if "p" in d and d["agente"] in ids])
             R = R.groupby("agente")[COLS].mean()
             Ar = agentes.set_index("agente").join(R.div(R.sum(axis=1), axis=0), how="inner")
             print(f"Mismos agentes con '{args.comparar}':")
             print((Ar.groupby("voto_previo")[COLS].mean() * 100).round(0).to_string())
+            print("Cuánto de la respuesta explica solo el voto 2023 (R², 100% = todos los del mismo voto contestan igual):")
+            for nom, X in (("nuevo", Ap), (args.comparar, Ar)):
+                X = X[X.index.isin(Ap.index) & X.index.isin(Ar.index)]
+                tot = ((X[COLS] - X[COLS].mean()) ** 2).sum().sum()
+                den = ((X[COLS] - X.groupby("voto_previo")[COLS].transform("mean")) ** 2).sum().sum()
+                print(f"  {nom}: R² {100 * (1 - den / tot):.0f}%; agentes {len(X)}")
+            tk = [d["tokens_out"] for d in hechas.values() if d["agente"] in ids and "tokens_out" in d]
+            if tk:
+                print(f"Tokens de salida por llamada: media {np.mean(tk):.0f}, máx {max(tk)}; "
+                      f"cortadas por techo: {sum(d.get('error') == 'max_tokens' for d in hechas.values())}")
             if "sexo" in Ap:
                 print("Con la capa nueva, por sexo (p media de cada lista):")
                 print((Ap.groupby(["voto_previo", "sexo"])[COLS].mean() * 100).round(0).to_string())
