@@ -424,3 +424,12 @@ modelo no usa los atributos individuales y responde por el voto 2023 en bloque. 
 3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
 4. Para separar SimAR de la base hace falta más test: correr toda la provincia (unos US$ 28 en lote) o combinar SimAR con la base (ensamble) y ver si el ensamble le gana a las dos.
 4. Agregar la línea de base de encuestas.
+
+### Variedad con datos y el modelo solo para el argmax (22/12, gratis)
+
+`scripts/cv_variedad.py`, respuestas guardadas de `valores_opc2`, 103 circuitos de train con agentes, 5 folds. Nada de
+2025 como insumo salvo lambda por CV. Error ponderado (pp): base elección anterior 3,54; crudo 3,80; argmax por agente
+10,70; argmax por tipo de votante (voto 2023 x edad x educación x tipo de circuito, 114 tipos) 10,19; mezcla argmax/crudo
+y tipo/crudo: el CV elige lambda = 1 (crudo) en los 5 folds; fidelidad 2019→2023 (r = 0,47, sin 2025) 5,21. El argmax
+acierta las filas grandes (HNP→PU 89%, JxC→LLA 85%) pero borra DC, FP y Otros, y eso pesa más por circuito. Ninguna
+variante le gana al crudo ni a la base: no hay variedad por persona en datos previos a 2025 que el modelo no tenga ya.
