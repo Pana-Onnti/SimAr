@@ -16,6 +16,7 @@ debajo de la vara; se descarta si queda todo arriba; si la cruza, no es concluye
 """
 import argparse
 import json
+import os
 import threading
 import urllib.request
 import zipfile
@@ -126,9 +127,37 @@ def leidas() -> dict:
     return {r["agente"]: r for r in map(json.loads, CACHE.read_text(encoding="utf-8").splitlines())}
 
 
-def correr(agentes: pd.DataFrame, tope_usd: float):
+def conectar():
+    """Cliente ya probado con un pedido gratis (contar tokens), para que un problema de acceso salte antes de gastar.
+
+    Las keys de toda la organización exigen el header anthropic-workspace-id. Se toma de ANTHROPIC_WORKSPACE_ID o,
+    si falta, se busca: sirve el único workspace que haya o el que se llame Default. No se imprimen nombres ni IDs.
+    """
     import anthropic
-    cliente, hechas = anthropic.Anthropic(), leidas()
+
+    def probar(c):
+        c.messages.count_tokens(model=MODELO, messages=[{"role": "user", "content": "hola"}])
+        return c
+
+    cliente = anthropic.Anthropic()
+    if ws := os.environ.get("ANTHROPIC_WORKSPACE_ID"):
+        return probar(cliente.with_options(default_headers={"anthropic-workspace-id": ws}))
+    try:
+        return probar(cliente)
+    except anthropic.BadRequestError as e:
+        if "workspace" not in str(e).lower():
+            raise
+    r = cliente.get("/v1/organizations/workspaces", cast_to=object,
+                    options={"params": {"include_default": "true", "limit": 1000}})
+    todos = [w for w in r["data"] if not w.get("archived_at")]
+    elegidos = todos if len(todos) == 1 else [w for w in todos if w["name"].lower() in ("default", "default workspace")]
+    if len(elegidos) != 1:
+        raise SystemExit(f"La key ve {len(todos)} workspaces y no sé cuál usar: definí ANTHROPIC_WORKSPACE_ID.")
+    return probar(cliente.with_options(default_headers={"anthropic-workspace-id": elegidos[0]["id"]}))
+
+
+def correr(agentes: pd.DataFrame, tope_usd: float):
+    cliente, hechas = conectar(), leidas()
     pendientes = [a for a in agentes.to_dict("records") if a["agente"] not in hechas]
     gasto, frenar = 0.0, threading.Event()
 
@@ -147,10 +176,18 @@ def correr(agentes: pd.DataFrame, tope_usd: float):
                 "tokens_in": r.usage.input_tokens, "tokens_out": r.usage.output_tokens}
 
     with CACHE.open("a", encoding="utf-8") as f, ThreadPoolExecutor(8) as ex:
-        futuros = [ex.submit(pedir, a) for a in pendientes]
-        try:
+        for vuelta in range(2):  # la segunda reintenta solo lo que falló
+            futuros, fallidas = {ex.submit(pedir, a): a for a in pendientes}, []
             for fut in as_completed(futuros):
-                if (d := fut.result()) is None:
+                try:
+                    d = fut.result()
+                except Exception as e:
+                    print(f"Falló {futuros[fut]['agente']}: {type(e).__name__}: {e}")
+                    fallidas.append(futuros[fut])
+                    if len(fallidas) >= 20:  # algo anda mal en general: no seguir gastando
+                        frenar.set()
+                    continue
+                if d is None:
                     continue
                 f.write(json.dumps(d, ensure_ascii=False) + "\n")
                 f.flush()
@@ -158,9 +195,9 @@ def correr(agentes: pd.DataFrame, tope_usd: float):
                 if gasto >= tope_usd and not frenar.is_set():
                     frenar.set()
                     print(f"Freno: se llegó al tope de US$ {tope_usd:.2f}")
-        except BaseException:
-            frenar.set()
-            raise
+            pendientes = fallidas
+            if not pendientes or frenar.is_set():
+                break
     print(f"Gasto de esta corrida: US$ {gasto:.2f}")
 
 
