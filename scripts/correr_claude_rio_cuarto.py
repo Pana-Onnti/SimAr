@@ -407,13 +407,41 @@ def elegir_correccion(sim, real, train, pesos) -> str:
     return min(["ninguno", "sesgo", "afin"], key=err)
 
 
+def cliente_api():
+    """Cliente probado con un pedido gratis (contar tokens) antes de gastar. Las keys de organización exigen el header
+    anthropic-workspace-id: se toma de ANTHROPIC_WORKSPACE_ID o se busca (el único workspace, o el que se llame Default).
+    No imprime nombres ni IDs. Misma lógica que scripts/piloto_consumo_eph.py."""
+    import os
+
+    import anthropic
+
+    def probar(c):
+        c.messages.count_tokens(model="claude-opus-4-6", messages=[{"role": "user", "content": "hola"}])
+        return c
+
+    cliente = anthropic.Anthropic()
+    if ws := os.environ.get("ANTHROPIC_WORKSPACE_ID"):
+        return probar(cliente.with_options(default_headers={"anthropic-workspace-id": ws}))
+    try:
+        return probar(cliente)
+    except anthropic.BadRequestError as e:
+        if "workspace" not in str(e).lower():
+            raise
+    r = cliente.get("/v1/organizations/workspaces", cast_to=object,
+                    options={"params": {"include_default": "true", "limit": 1000}})
+    todos = [w for w in r["data"] if not w.get("archived_at")]
+    elegidos = todos if len(todos) == 1 else [w for w in todos if w["name"].lower() in ("default", "default workspace")]
+    if len(elegidos) != 1:
+        raise SystemExit(f"La key ve {len(todos)} workspaces y no sé cuál usar: definí ANTHROPIC_WORKSPACE_ID.")
+    return probar(cliente.with_options(default_headers={"anthropic-workspace-id": elegidos[0]["id"]}))
+
+
 def correr_batch(pendientes, cfg, modelo, cache: Path, mapa_opc):
     """Manda lo pendiente por la Batch API, espera y agrega las respuestas al caché.
     Si se corta, se vuelve a correr: recupera el lote guardado en <cache>.lote.json."""
     import time
 
-    import anthropic
-    cliente = anthropic.Anthropic()
+    cliente = cliente_api()
     lote_f = cache.with_suffix(".lote.json")
     if lote_f.exists():
         lote = json.loads(lote_f.read_text())
@@ -473,6 +501,7 @@ def main():
     ap.add_argument("--muestra", type=int, default=0, help="usar N circuitos sorteados por hash (0 = todos)")
     ap.add_argument("--piloto", default="", help="p. ej. 'HNP:100,JxC:100,LLA:50,UxP:50': solo esos agentes por voto 2023, "
                     "sorteados por hash entre circuitos de TRAIN; imprime transiciones y no evalúa test")
+    ap.add_argument("--sin-ejemplo", action="store_true", help="no imprimir la biografía de ejemplo (logs públicos)")
     ap.add_argument("--tope-usd", type=float, default=0, help="si el costo estimado supera este tope, no manda nada")
     ap.add_argument("--comparar", default="", help="con --piloto: capa ya cacheada contra la cual comparar los mismos agentes")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
@@ -557,7 +586,8 @@ def main():
                 fila = Tb.loc[a.split("-")[-1]].cumsum()
                 return txt[fila.index[(fila > u).argmax()]]
             agentes["balotaje"] = [bal(x) for x in agentes.agente]
-        print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
+        if not args.sin_ejemplo:  # la biografía trae respuestas de un encuestado LAPOP: no va a logs públicos
+            print("Ejemplo:", biografia(agentes.iloc[0].to_dict()))
 
     sufijo = "" if (args.eleccion, args.modelo) == ("2023", "claude-opus-5-5") else f"_{args.eleccion}_{args.modelo}"
     sufijo += f"_{args.capas}" if args.capas else ""
@@ -599,7 +629,7 @@ def main():
             hechas[(d["agente"], d["variante"])] = d
     elif pendientes:
         import anthropic
-        cliente = anthropic.Anthropic()
+        cliente = cliente_api()
         with ThreadPoolExecutor(args.workers) as ex, cache.open("a") as f:
             futs = [ex.submit(preguntar, cliente, a, v, cfg, args.modelo) for a, v in pendientes]
             for i, fu in enumerate(as_completed(futs), 1):
