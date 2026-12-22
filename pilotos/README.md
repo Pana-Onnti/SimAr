@@ -23,3 +23,17 @@ UxP → DC+FP 52% (real 71), JxC → Otros 17% (real 18). El voto 2023 explica e
   en 2023 contesta distinto según quién es.
 - Si se acerca a lo real pero el R² sube, no es identidad: el modelo solo contesta más decidido (como el argmax).
 - Si no pasa ninguna de las dos, se deja de insistir con el texto de la identidad.
+
+## Resultados (22/12)
+
+| Voto 2023 → 2025 | Real | Referencia (esfuerzo bajo) | Esfuerzo alto | Emociones |
+|---|---|---|---|---|
+| HNP → PU | 90% | 52% | 43% | 49% |
+| JxC → LLA | 81% | 46% | 46% | 39% |
+| UxP → DC+FP | 71% | 52% | 52% | 44% |
+| R² del voto 2023 | | 76% | 70% (vs 79% en sus agentes) | 70% |
+
+- `esfuerzo-alto` (run 51144129978, ~US$1,1): el modelo pensó ~1.750 tokens por respuesta, así que el tope dejó 46
+  agentes en vez de 200. No se acerca a lo real; el R² baja 9 puntos con pocos agentes. No pasa.
+- `emociones` (run 51144712261, ~US$0,9): 200 agentes. Se aleja de lo real en las tres filas; el R² baja 6 puntos. No pasa.
+- Por el criterio fijado antes: se deja de insistir con el texto de la identidad.
