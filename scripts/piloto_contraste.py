@@ -91,10 +91,10 @@ def cambio(q, r) -> dict:
     return {k: 0.0 if r[k]["mayor"] == "igual" else abs(r[k]["diferencia"]) * (1 if r[k]["mayor"] == ahora else -1) for k in V}
 
 
-def correr(ps):
+def correr(ps, salida=SALIDA):
     cliente = conectar()
     tin = 0
-    for b in ("contraste", "nivel"):  # la cuenta de tokens es gratis
+    for b in sorted({p["brazo"] for p in ps}):  # la cuenta de tokens es gratis
         q = max((p for p in ps if p["brazo"] == b), key=lambda p: len(p["texto"]))
         t = cliente.messages.count_tokens(model=MODELO, messages=[{"role": "user", "content": q["texto"]}],
                                           output_config={"format": esquema(b)}).input_tokens
@@ -111,7 +111,7 @@ def correr(ps):
     while cliente.messages.batches.retrieve(lote.id).processing_status != "ended":
         time.sleep(20)
     gasto = 0.0
-    with SALIDA.open("w", encoding="utf-8") as f:
+    with salida.open("w", encoding="utf-8") as f:
         for r in cliente.messages.batches.results(lote.id):
             q = ps[int(r.custom_id[1:])]
             if r.result.type != "succeeded":

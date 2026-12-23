@@ -49,12 +49,13 @@ jobs:
             sensibilidad) echo "salida=data/cordoba/respuestas_sensibilidad_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
             cambio-real) echo "salida=data/cordoba/respuestas_cambio_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
             ancla-contraste) echo "salida=data/contraste/respuestas_contraste_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
+            trimestral) echo "salida=data/contraste/respuestas_trimestral_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
             *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           echo "piloto=$p" >> "$GITHUB_OUTPUT"
           echo "Piloto: $p" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Bajar LAPOP Argentina 2023 (no queda en el repo ni en artefactos)
-        if: steps.pedido.outputs.piloto != 'ancla-contraste'
+        if: ${{ !contains(fromJSON('["ancla-contraste", "trimestral"]'), steps.pedido.outputs.piloto) }}
         run: |
           mkdir -p data/raw/lapop
           curl -sfL -b "lp_usage_agreed=1" -o data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta \
@@ -108,6 +109,8 @@ jobs:
               python -u scripts/piloto_cambio.py 2>&1 | tee resultado.txt ;;
             ancla-contraste)
               python -u scripts/piloto_contraste.py 2>&1 | tee resultado.txt ;;
+            trimestral)
+              python -u scripts/piloto_trimestral.py 2>&1 | tee resultado.txt ;;
             emociones)
               python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_emo \
                 --piloto HNP:60,JxC:60,LLA:40,UxP:40 --ajustar-al-tope --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
@@ -123,7 +126,7 @@ jobs:
         if: always()
         run: rm -rf data/raw/lapop
       - name: Respuestas (solo id del agente, probabilidades y tokens)
-        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad", "cambio-real", "ancla-contraste"]'), steps.pedido.outputs.piloto)
+        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad", "cambio-real", "ancla-contraste", "trimestral"]'), steps.pedido.outputs.piloto)
         run: cat "${{ steps.pedido.outputs.salida }}"
       - name: Publicar el resumen
         if: always()

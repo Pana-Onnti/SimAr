@@ -14,6 +14,7 @@ tiene tope de US$2, y antes de cada uno se le avisa a Onnti cuánto cuesta.
 | `sensibilidad` | 28 agentes con el bolsillo muy bien o muy mal, dos formas de contarlo y dos consignas (`scripts/piloto_sensibilidad.py`) | US$0,87 |
 | `cambio-real` | 95 de los 300 agentes: los que copian a una persona que la EPH encuestó también un año antes. Con y sin lo que cambió en su hogar, y con la consigna replanteada (`scripts/piloto_cambio.py`) | US$0,81 |
 | `ancla-contraste` | Consumo de los hogares, total nacional: el nivel sale del último dato de la EPH y el modelo estima solo el cambio de un año. 10 pares de trimestres, dos consignas, 120 consultas (`scripts/piloto_contraste.py`) | ~US$0,75, máximo US$1,80 |
+| `trimestral` | Consumo, total nacional: parte del trimestre anterior, suma datos de crédito y sella el 3T 2026. 14 pares de trimestres seguidos, 84 consultas (`scripts/piloto_trimestral.py`). **Sin correr** | ~US$0,55, máximo US$1,30 |
 
 Para sumar un piloto: agregar el nombre al `case` de los dos pasos del workflow y una fila acá.
 
@@ -225,3 +226,26 @@ Error medio en los 25 cambios del examen, en puntos. La diferencia es contra rep
 - Descriptivo, mirado después: el préstamo bancario subió 2,2 puntos en promedio en el examen y contraste previó 0,5.
 - Es exploratorio. Para repetirlo con el 3T 2026 hay que fijar antes la regla; un trimestre suma solo 5 cambios.
 - Se reproduce sin gastar: `python scripts/piloto_contraste.py --evaluar`.
+
+## Corrección: la vara de `ancla-contraste` era floja (23/12)
+
+Lo que ese piloto llama "último dato" es el mismo trimestre del año anterior. Al predecir ya se conoce el trimestre anterior, y
+repetirlo erra la mitad: 0,71 contra 1,42 en los mismos 25 datos (de 2017 a 2026: 0,90 contra 1,70). Contra esa vara el piloto no
+empata, **pierde**: 1,34, diferencia +0,63 [0,30; 0,96]. Corregir el trimestre anterior con lo que dijo el modelo tampoco ayuda:
+0,77, diferencia +0,07 [-0,06; 0,17]. Sin modelo de lenguaje, el salario, los precios y el uso de tarjeta en supermercados no
+mejoran la vara en 21 trimestres: +0,07 [-0,08; 0,21] los tres juntos. Se reproduce con `python scripts/vara_trimestral.py`.
+
+## Criterio fijado antes de correr `trimestral` (23/12)
+
+- **Vara:** repetir el trimestre anterior. Para el 3T 2026 ya está sellada en `data/contraste/sello_consumo_2026T3.json`.
+- **Modelo:** trimestre anterior + lambda x cambio previsto. Lambda, entre 0 y 1, sale de 8 pares que llegan hasta el 1T 2025.
+- **Puerta, con datos ya vistos:** 5 pares que llegan del 2T 2025 al 2T 2026. Si lambda es 0 o el error no baja de la vara, se
+  descarta el modelo de lenguaje para consumo y no se gasta más. Si baja, se sella su predicción del 3T 2026. No es una prueba:
+  esos datos ya se miraron.
+- **Prueba:** un trimestre suma 5 cambios y no alcanza para decidir. El 4/2/2027 se informa el error de los dos, sin veredicto. Se
+  sella cada trimestre siguiente hasta juntar 20 cambios. **Pasa** si el error baja contra la vara con todo el IC 95% bajo cero.
+- **Potencia:** el cambio real de un trimestre es de 0,97 puntos (desvío) y el ruido de la encuesta de 0,71. Con 20 cambios se
+  detecta casi seguro solo un modelo perfecto (75%); uno con correlación 0,7 con el cambio real, el 31% de las veces.
+- **Crédito:** uso de tarjeta en supermercados (INDEC), ya incluido. Faltan saldo real y tasa de los préstamos personales (BCRA),
+  porque el sitio no está habilitado. Si no están al 18/1/2027, se corre solo con tarjeta.
+- Una sola consigna, la de contraste. No se cambia nada después de ver la puerta.
