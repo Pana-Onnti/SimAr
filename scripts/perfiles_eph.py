@@ -55,6 +55,7 @@ def cargar(anio: int, trim: int) -> pd.DataFrame:
     z = zipfile.ZipFile(CARPETA / f"EPH_usu_{trim}_Trim_{anio}_txt.zip")
     jub = ["V2_01_M", "V2_02_M", "V2_03_M"]
     p = leer(z, "individual", CLAVE + ["AGLOMERADO", "PONDERA", "CH03", "CH04", "CH06", "CH08", "CH10", "NIVEL_ED", "ESTADO", "CAT_OCUP",
+                                       "COMPONENTE", "IPCF",
                                        "EMPLEO", "PP04B_COD", "DECCFR", *jub])
     h = leer(z, "hogar", CLAVE + ["REALIZADA", "II7", "IX_TOT", "IX_MEN10", *PREGUNTAS])
     d = p.merge(h[h.REALIZADA == 1].drop(columns="REALIZADA"), on=CLAVE, validate="m:1")

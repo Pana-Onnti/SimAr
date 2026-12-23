@@ -12,6 +12,7 @@ tiene tope de US$2, y antes de cada uno se le avisa a Onnti cuánto cuesta.
 | `perfil-eph` | Los mismos 300 agentes que `sexo-edad`, pero cada uno con el perfil completo de una persona anónima de la EPH (sexo, edad, estudio, trabajo, salud, hogar, ingresos y cómo llegó a fin de mes), 3T 2024 a 2T 2025 | US$0,94 |
 | `sin-voto-2023` | Los mismos 300 agentes y perfiles que `perfil-eph`, sin decirles qué votaron en 2023 (peso cero) | ~US$0,90 |
 | `sensibilidad` | 28 agentes con el bolsillo muy bien o muy mal, dos formas de contarlo y dos consignas (`scripts/piloto_sensibilidad.py`) | US$0,87 |
+| `cambio-real` | 95 de los 300 agentes: los que copian a una persona que la EPH encuestó también un año antes. Con y sin lo que cambió en su hogar, y con la consigna replanteada (`scripts/piloto_cambio.py`) | US$0,81 |
 
 Para sumar un piloto: agregar el nombre al `case` de los dos pasos del workflow y una fila acá.
 
@@ -124,3 +125,19 @@ P(LLA) con el bolsillo muy bien menos muy mal, en puntos, 28 agentes de a pares:
 - Son casos extremos: la respuesta con hogares reales va a ser menor. Y que responda no quiere decir que acierte.
 - `perfil-eph` y `sin-voto-2023` no prueban que el perfil sea inútil: se corrieron con el planteo que lo tapaba. La regla de
   no probar más textos de perfil se levanta por este motivo, para una prueba con trayectorias reales del panel de la EPH.
+
+## Criterio fijado antes de correr `cambio-real` (23/12)
+
+La prueba de sensibilidad mostró que los agentes responden; esta mide si aciertan. Son 95 agentes y no 300 porque la EPH
+rota las viviendas y solo un tercio de las personas copiadas tiene dato de un año antes: la rotación decide quiénes son.
+Cada uno contesta de tres formas: foto y consigna vieja (ya pagada), foto y consigna nueva, cambio y consigna nueva.
+Medida: distancia a las transiciones reales de train, como en `perfil-eph`, con bootstrap pareado de agentes.
+
+- **Mejora** si el total (cambio y consigna nueva contra foto y consigna vieja) baja 3 puntos o más con todo el IC 95% bajo
+  cero. **Empeora** si todo el IC queda arriba de cero. Cualquier otro caso es "no concluyente".
+- **Qué se le atribuye a cada uno:** consigna = foto nueva - foto vieja; datos = cambio nuevo - foto nueva. Suman el total.
+- **Qué no se puede separar:** la consigna nueva pide una razón y además saca "la mayoría sigue igual"; y no se probó el
+  cambio con la consigna vieja, así que no se sabe si los datos ayudan sin ella.
+- El cambio es de un año (3T 2023 a 2T 2024 contra 3T 2024 a 2T 2025), no desde diciembre de 2023. El ingreso se compara
+  con el IPC nacional y la EPH puede exagerar la mejora, porque captó mejor los ingresos en ese período.
+- La tabla según si al hogar le fue mejor o peor es descriptiva.

@@ -47,6 +47,7 @@ jobs:
             perfil-eph) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_eph_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
             sin-voto-2023) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_eph_sin23_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
             sensibilidad) echo "salida=data/cordoba/respuestas_sensibilidad_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
+            cambio-real) echo "salida=data/cordoba/respuestas_cambio_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
             *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           echo "piloto=$p" >> "$GITHUB_OUTPUT"
@@ -59,14 +60,14 @@ jobs:
           head -c 64 data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta | grep -q "stata_dta" \
             || { echo "La descarga de LAPOP no es un .dta" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
       - name: Bajar la EPH y las respuestas del piloto sexo-edad
-        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad"]'), steps.pedido.outputs.piloto)
+        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad", "cambio-real"]'), steps.pedido.outputs.piloto)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p data/raw/eph "$RUNNER_TEMP/ref"
-          for t in 3_Trim_2024 4_Trim_2024 1_Trim_2025 2_Trim_2025; do
+          for t in 3_Trim_2023 4_Trim_2023 1_Trim_2024 2_Trim_2024 3_Trim_2024 4_Trim_2024 1_Trim_2025 2_Trim_2025; do
             curl -sSfL --retry 3 -o "data/raw/eph/EPH_usu_${t}_txt.zip" "https://www.indec.gob.ar/ftp/cuadros/menusuperior/eph/EPH_usu_${t}_txt.zip"
             unzip -tq "data/raw/eph/EPH_usu_${t}_txt.zip"
           done
@@ -101,6 +102,8 @@ jobs:
                 --comparar ancla_rama_swing_valores_opc2_sexo 2>&1 | tee resultado.txt ;;
             sensibilidad)
               python -u scripts/piloto_sensibilidad.py 2>&1 | tee resultado.txt ;;
+            cambio-real)
+              python -u scripts/piloto_cambio.py 2>&1 | tee resultado.txt ;;
             emociones)
               python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_emo \
                 --piloto HNP:60,JxC:60,LLA:40,UxP:40 --ajustar-al-tope --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
@@ -116,7 +119,7 @@ jobs:
         if: always()
         run: rm -rf data/raw/lapop
       - name: Respuestas (solo id del agente, probabilidades y tokens)
-        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad"]'), steps.pedido.outputs.piloto)
+        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad", "cambio-real"]'), steps.pedido.outputs.piloto)
         run: cat "${{ steps.pedido.outputs.salida }}"
       - name: Publicar el resumen
         if: always()

@@ -301,7 +301,9 @@ def agregar_eph(agentes: pd.DataFrame, censo: pd.DataFrame, ramas: pd.DataFrame,
         x = pool.iloc[min(int(np.searchsorted(np.cumsum(w), u * w.sum(), side="right")), len(pool) - 1)]
         filas.append({"sexo": x.sexo, "edad_anios": int(x.CH06), "rama": x.rama if x.rama in RAMAS else None,
                       "eph": {k: x[k] for k in ("NIVEL_ED", "CH10", "CAT_OCUP", "situacion", "cobertura", "decil", "inquilino",
-                                                "IX_TOT", "IX_MEN10", "V13", "V14", "V15", "V16", "V17")}})
+                                                "IX_TOT", "IX_MEN10", "V13", "V14", "V15", "V16", "V17")},
+                      # para encontrar a la misma persona un año antes (scripts/piloto_cambio.py); no va a la consigna ni se guarda
+                      "eph_id": tuple(x[k] for k in ("anio", "trim", "CODUSU", "NRO_HOGAR", "COMPONENTE", "CH04", "CH06", "IPCF"))})
     return agentes.drop(columns=["rama"]).reset_index(drop=True).join(pd.DataFrame(filas))
 
 
