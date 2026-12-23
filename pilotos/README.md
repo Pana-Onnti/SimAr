@@ -141,3 +141,22 @@ Medida: distancia a las transiciones reales de train, como en `perfil-eph`, con 
 - El cambio es de un año (3T 2023 a 2T 2024 contra 3T 2024 a 2T 2025), no desde diciembre de 2023. El ingreso se compara
   con el IPC nacional y la EPH puede exagerar la mejora, porque captó mejor los ingresos en ese período.
 - La tabla según si al hogar le fue mejor o peor es descriptiva.
+
+## Resultado de `cambio-real` (23/12, run 51380388005, US$0,81): empeora
+
+95 agentes de a pares. Distancia a las transiciones reales, en puntos (menos es mejor):
+
+| | Distancia | HNP → PU (real 90) | JxC → LLA (real 81) | R² del voto 2023 |
+|---|---|---|---|---|
+| Foto, consigna vieja | 31,1 | 54 | 44 | 78% |
+| Foto, consigna nueva | 34,6 | 51 | 35 | 65% |
+| Cambio real, consigna nueva | 35,2 | 50 | 34 | 67% |
+
+- **Total: +4,1 [+2,3; +5,7]. Empeora** según el criterio. La consigna vieja sigue por defecto.
+- **Consigna: +3,5 [+2,0; +5,1].** Casi todo el daño viene de acá. No se sabe si es por pedir la razón o por sacar "la
+  mayoría sigue igual", que además es cierto en los datos.
+- **Datos: +0,6 [-0,9; +1,9].** No se ve que ayuden ni que dañen.
+- Los agentes sí usan el dato: P(LLA) sube 5,9 puntos si al hogar le fue mejor y baja 4,7 si le fue peor. Como hay casi
+  tantos hogares que mejoraron (32) como que empeoraron (33), en el promedio se cancela.
+- Lectura (hipótesis): lo que falla es el nivel, un sesgo parejo del modelo hacia repartir el voto. Los datos por persona
+  mueven a cada agente alrededor de ese nivel, pero no lo corrigen.
