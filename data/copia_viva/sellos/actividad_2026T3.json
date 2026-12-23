@@ -1,0 +1,12 @@
+{
+  "capa": "actividad",
+  "sellado_utc": "2026-12-23T16:52:02+00:00",
+  "objetivo": "2026T3",
+  "medida": "variación % interanual del indicador, primera publicación",
+  "oficial": "repetir",
+  "pronosticos": {
+    "sin_cambio": 0.0,
+    "repetir": 1.7,
+    "repetir_mas_pib": -1.5
+  }
+}

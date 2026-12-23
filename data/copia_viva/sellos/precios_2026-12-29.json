@@ -1,0 +1,79 @@
+{
+  "capa": "precios",
+  "sellado_utc": "2026-12-23T16:52:01+00:00",
+  "datos": [
+    "2026-12-16",
+    "2026-12-22"
+  ],
+  "objetivo": "2026-12-29",
+  "medida": "variación % media de precios de lista entre las dos fechas y % de productos que cambian, por cadena; la ciudad es el promedio simple de las cadenas",
+  "oficial": "repetir_semana",
+  "pronosticos": {
+    "nada_cambia": {
+      "Farmacity": {
+        "variacion": 0.0,
+        "cambian": 0.0
+      },
+      "HiperChangomas": {
+        "variacion": 0.0,
+        "cambian": 0.0
+      },
+      "Market": {
+        "variacion": 0.0,
+        "cambian": 0.0
+      },
+      "Vea": {
+        "variacion": 0.0,
+        "cambian": 0.0
+      },
+      "Ciudad": {
+        "variacion": 0.0,
+        "cambian": 0.0
+      }
+    },
+    "repetir_semana": {
+      "Farmacity": {
+        "variacion": 0.909,
+        "cambian": 13.65
+      },
+      "HiperChangomas": {
+        "variacion": 0.165,
+        "cambian": 3.788
+      },
+      "Market": {
+        "variacion": 0.218,
+        "cambian": 7.509
+      },
+      "Vea": {
+        "variacion": 0.388,
+        "cambian": 11.146
+      },
+      "Ciudad": {
+        "variacion": 0.42,
+        "cambian": 9.023
+      }
+    },
+    "ipc_general": {
+      "Farmacity": {
+        "variacion": 0.325,
+        "cambian": 13.65
+      },
+      "HiperChangomas": {
+        "variacion": 0.325,
+        "cambian": 3.788
+      },
+      "Market": {
+        "variacion": 0.325,
+        "cambian": 7.509
+      },
+      "Vea": {
+        "variacion": 0.325,
+        "cambian": 11.146
+      },
+      "Ciudad": {
+        "variacion": 0.325,
+        "cambian": 9.023
+      }
+    }
+  }
+}
