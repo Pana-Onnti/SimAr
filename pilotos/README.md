@@ -14,7 +14,7 @@ tiene tope de US$2, y antes de cada uno se le avisa a Onnti cuánto cuesta.
 | `sensibilidad` | 28 agentes con el bolsillo muy bien o muy mal, dos formas de contarlo y dos consignas (`scripts/piloto_sensibilidad.py`) | US$0,87 |
 | `cambio-real` | 95 de los 300 agentes: los que copian a una persona que la EPH encuestó también un año antes. Con y sin lo que cambió en su hogar, y con la consigna replanteada (`scripts/piloto_cambio.py`) | US$0,81 |
 | `ancla-contraste` | Consumo de los hogares, total nacional: el nivel sale del último dato de la EPH y el modelo estima solo el cambio de un año. 10 pares de trimestres, dos consignas, 120 consultas (`scripts/piloto_contraste.py`) | ~US$0,75, máximo US$1,80 |
-| `trimestral` | Consumo, total nacional: parte del trimestre anterior, suma datos de crédito y sella el 3T 2026. 14 pares de trimestres seguidos, 84 consultas (`scripts/piloto_trimestral.py`). **Sin correr** | ~US$0,55, máximo US$1,30 |
+| `trimestral` | Consumo, total nacional: parte del trimestre anterior, suma datos de crédito y sella el 3T 2026. 14 pares de trimestres seguidos, 84 consultas (`scripts/piloto_trimestral.py`) | ~US$0,55, máximo US$1,30 |
 
 Para sumar un piloto: agregar el nombre al `case` de los dos pasos del workflow y una fila acá.
 
@@ -246,6 +246,7 @@ mejoran la vara en 21 trimestres: +0,07 [-0,08; 0,21] los tres juntos. Se reprod
   sella cada trimestre siguiente hasta juntar 20 cambios. **Pasa** si el error baja contra la vara con todo el IC 95% bajo cero.
 - **Potencia:** el cambio real de un trimestre es de 0,97 puntos (desvío) y el ruido de la encuesta de 0,71. Con 20 cambios se
   detecta casi seguro solo un modelo perfecto (75%); uno con correlación 0,7 con el cambio real, el 31% de las veces.
-- **Crédito:** uso de tarjeta en supermercados (INDEC), ya incluido. Faltan saldo real y tasa de los préstamos personales (BCRA),
-  porque el sitio no está habilitado. Si no están al 18/1/2027, se corre solo con tarjeta.
+- **Crédito:** uso de tarjeta en supermercados (INDEC), y saldo real y tasa de los préstamos personales (BCRA,
+  `scripts/preparar_credito_bcra.py`), sumados el 23/12 antes de correr. Sin modelo de lenguaje, el saldo y la tasa tampoco
+  mejoran la vara: +0,08 [0,00; 0,17].
 - Una sola consigna, la de contraste. No se cambia nada después de ver la puerta.

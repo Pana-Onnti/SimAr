@@ -18,7 +18,7 @@ from piloto_contraste import CIERRE, INTROS, MAX_TOKENS, PRECIO_IN, PRECIO_OUT, 
 from piloto_contraste import situacion as situacion_base
 
 INSUMOS = RAIZ / "data/contraste/insumos_trimestrales.csv"
-CREDITO = RAIZ / "data/contraste/credito_bcra.csv"  # anio, trim, personales_real_var (% en tres meses), tasa_personales (% anual)
+CREDITO = RAIZ / "data/contraste/credito_bcra.csv"  # anio, trim, personales_real_var (% contra el trimestre anterior), tasa_personales (% anual)
 SALIDA = RAIZ / "data/contraste/respuestas_trimestral_claude-opus-4-6.jsonl"
 SELLO = RAIZ / "data/contraste/sello_consumo_2026T3.json"
 VS = list(V)
@@ -61,7 +61,7 @@ def situacion(s, base) -> str:
     texto = situacion_base(s, base) + f"\n- Crédito: con tarjeta de crédito se pagó el {n(s.tarjeta)}% de las ventas de los supermercados."
     if "tasa_personales" in s:
         v = s.personales_real_var
-        texto += (f"\n- Préstamos personales de los bancos: el total prestado {'subió' if v >= 0 else 'bajó'} {n(abs(v))}% en tres meses, "
+        texto += (f"\n- Préstamos personales de los bancos: el total prestado {'subió' if v >= 0 else 'bajó'} {n(abs(v))}% contra los tres meses anteriores, "
                   f"descontada la inflación. La tasa es del {n(s.tasa_personales, 0)}% anual.")
     return texto
 

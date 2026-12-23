@@ -1,9 +1,9 @@
 """La vara correcta para consumo: repetir el trimestre anterior de la EPH, no el mismo trimestre del año anterior. Sin API.
 
 Arma la serie nacional de V13 a V17 desde 2016 y compara: (1) las dos varas, (2) el piloto "ancla-contraste" contra la vara
-del trimestre anterior, (3) si el salario, los precios o el uso de tarjeta mejoran esa vara (origen móvil, 21 trimestres).
+del trimestre anterior, (3) si el salario, los precios o el crédito mejoran esa vara (origen móvil, 21 trimestres).
 
-    # data/raw/: eph/EPH_usu_*_txt.zip, serie_ipc_divisiones.csv, indice_salarios.csv, serie_supermercados.xlsx (INDEC)
+    # data/raw/: eph/EPH_usu_*_txt.zip, serie_ipc_divisiones.csv, indice_salarios.csv, serie_supermercados.xlsx (INDEC); antes, preparar_credito_bcra.py
     python scripts/vara_trimestral.py            # evalúa con la serie ya guardada
     python scripts/vara_trimestral.py --armar    # rehace la serie desde los zips
 """
@@ -54,7 +54,12 @@ def economia(cambios=True) -> pd.DataFrame:
     q = lambda x: x.groupby(x.index.asfreq("Q")).mean()  # noqa: E731
     x = pd.DataFrame({"tarjeta": 100 * s[6] / s[1], "salario": q(100 * np.log((w / ipc).dropna())),
                       "precios": q(100 * np.log(ipc).diff())})
-    return x.diff() if cambios else x
+    if not cambios:
+        return x
+    x = x.diff()
+    c = pd.read_csv(RAIZ / "data/contraste/credito_bcra.csv")  # el saldo ya viene como cambio; la tasa se diferencia
+    c.index = pd.PeriodIndex([f"{a}Q{t}" for a, t in zip(c.anio, c.trim)], freq="Q")
+    return x.assign(personales=c.personales_real_var, tasa=c.tasa_personales.diff())
 
 
 def informe(nombre, e, ref):
@@ -96,7 +101,8 @@ def main():
     print("\nSin modelo de lenguaje, 2T 2021 a 2T 2026: ¿los datos económicos mejoran la vara?")
     x = economia()
     prueba = dy.loc["2021Q2":].index
-    for nombre, cols in {"salario y precios": ["salario", "precios"], "tarjeta": ["tarjeta"], "los tres": list(x)}.items():
+    for nombre, cols in {"salario y precios": ["salario", "precios"], "tarjeta": ["tarjeta"],
+                         "saldo y tasa de personales": ["personales", "tasa"], "todos": list(x)}.items():
         e = []
         for p in prueba:
             tr = dy.index.intersection(x[cols].dropna().index)
