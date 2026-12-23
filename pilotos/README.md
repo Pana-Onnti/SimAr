@@ -69,3 +69,21 @@ importancia al voto 2023; arriba de 1 le da más de la que le dio el modelo.
 - **Vale escalar** solo si además no pierde contra la base "elección anterior" (3,54 pp).
 - Límite: sin el voto 2023, los valores de LAPOP todavía incluyen la simpatía partidaria, elegida según ese voto. El peso
   cero no es "sin información política".
+
+## Resultados de `perfil-eph` y `sin-voto-2023` (23/12, runs 51371709194 y 51372387416, US$0,91 + US$0,86)
+
+| Voto 2023 → 2025 | Real | Sexo y edad (referencia) | Perfil EPH, peso 1 | Perfil EPH, peso 0 | Perfil EPH, peso 3 |
+|---|---|---|---|---|---|
+| HNP → PU | 90% | 52% | 53% | 34% | 79% |
+| JxC → LLA | 81% | 45% | 43% | 39% | 52% |
+| LLA → LLA | 71% | 75% | 74% | 65% | 85% |
+| UxP → DC+FP | 71% | 51% | 52% | 46% | 69% |
+| Distancia a lo real (pp) | 0 | 31,0 | 30,8 | 38,0 | 24,4 |
+| Error por circuito en train (pp) | | | 3,93 | 3,69 | 5,09 |
+
+- **Perfil EPH: no cambia.** Diferencia -0,2 pp, IC95% [-0,7; +0,3]. El R² del voto 2023 sigue en 74%: no usa el perfil.
+- **Peso del voto 2023: no pasa.** El peso elegido por CV (0 a 0,25) da 3,71 contra 3,93 con peso 1: -0,22,
+  IC95% [-0,44; +0,04], igual al control de promediar dos versiones (-0,21). La base da 3,54.
+- Las dos medidas tiran para lados opuestos: más peso acerca las transiciones a lo real pero empeora el error por circuito.
+  La hipótesis es que con poco peso hay errores que se compensan entre grupos, como mostró el diagnóstico del 17/12.
+- Por el criterio fijado antes, no se escala ni se prueban más textos de perfil para el voto.
