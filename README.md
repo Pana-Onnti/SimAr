@@ -401,6 +401,62 @@ respondiendo igual. **Se descarta.**
 **Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
 *ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
 
+### Sexo y edad concreta (22/12, GitHub Actions, ~US$0,90)
+
+`--capas ancla_rama_swing_valores_opc2_sexo`: cada agente pasa de "una persona de entre 16 y 29 años" a, por ejemplo,
+"una mujer de 28 años". El sexo sale de la proporción de mujeres de su circuito y la edad de la pirámide quinquenal
+(Censo 2022, `data/cordoba/censo_sexo_edad.csv`). Mismos 300 agentes de train, sin otro cambio.
+
+| Votó en 2023 → | Real (ecológico) | Sin sexo ni edad | Con sexo y edad |
+|---|---|---|---|
+| HNP → PU / LLA | 90 / 0 | 51 / 20 | 52 / 19 |
+| JxC → LLA / PU | 81 / 0 | 45 / 30 | 45 / 31 |
+| LLA → LLA | 71 | 74 | 75 |
+| UxP → PU / DC / FP | 13 / 36 / 35 | 36 / 13 / 38 | 36 / 13 / 38 |
+
+**No cambia nada.** Entre mujeres y varones la diferencia es de 4 pp como máximo. Es otra confirmación de que el
+modelo no usa los atributos individuales y responde por el voto 2023 en bloque. Corrió con el workflow `Pilotos`
+(`pilotos/README.md`).
+
+## Perfiles con personas reales de la EPH (gratis, `scripts/perfiles_eph.py`, 23/12/2026)
+
+Hasta ahora la población sorteaba cada rasgo por separado y usaba una tabla de edad por educación inventada
+(`SEMILLA_EDAD_EDUC`). Además, a todo el que no era jubilado le asignaba un trabajo, cuando en Río Cuarto el 24,6% de los
+mayores de 16 no trabaja ni está jubilado. Ahora cada agente puede copiar la combinación completa de rasgos de una persona
+anónima de la EPH de Río Cuarto. Se construye con 2024 y 2025 y se examina con el 1T y 2T de 2026, sin viviendas repetidas.
+
+El error es la distancia de variación total promedio entre pares de seis rasgos: el porcentaje de gente en el cruce equivocado.
+
+| Población | Error |
+|---|---|
+| Método actual (con totales de la EPH en lugar del Censo) | 22,7 |
+| Rasgos por separado, pero con las cinco situaciones laborales | 15,3 |
+| Donantes de Gran Córdoba | 7,6 |
+| Donantes de los 31 aglomerados | 6,5 |
+| Donantes de Gran Córdoba con totales de Río Cuarto | 4,3 |
+| **Donantes de Río Cuarto** | **4,0** |
+| Ruido muestral del examen | 3,5 |
+
+**Límite.** Una población más real no predice sola la conducta. En las cinco preguntas de consumo de los hogares, conocer el
+perfil completo mejora entre -2,3% y 3,1% el error cuadrático frente a decir el promedio local de 2024-25, y todos los
+intervalos del 95% incluyen el cero (`data/contraste/perfiles_eph_consumo.csv`). Todavía no se probó en el voto ni está
+conectada a `correr_claude_rio_cuarto.py`. La EPH cubre la ciudad, no los pueblos del departamento.
+
+## Conducta previa de cada hogar (gratis, `scripts/panel_eph.py`, 23/12/2026)
+
+La EPH vuelve a la misma vivienda un año después. Se entrenó con 21.146 pares 2024 -> 2025 y se examinó con 10.497 pares
+2025 -> 2026 (348 de Río Cuarto), con el mismo jefe o jefa y sin viviendas compartidas. El número es cuánto baja el error
+cuadrático en las cinco preguntas de consumo frente a conocer solo la tasa local del año anterior.
+
+| Qué se sabe del hogar | 31 aglomerados | Río Cuarto |
+|---|---|---|
+| Perfil | 3,4% [2,6; 4,1] | -0,5% [-3,7; 2,4] |
+| Las 5 conductas de hace un año | 3,7% [2,8; 4,7] | -0,6% [-4,2; 3,1] |
+| Conductas + perfil | **5,7% [4,6; 6,8]** | -0,1% [-4,4; 4,0] |
+
+Pasa la regla en el país: conducta y perfil suman. En Río Cuarto no se ve mejora y 348 hogares no alcanzan para descartarla.
+La regla fijada antes de correr no decía en qué ámbito se aplicaba. Detalle en `data/contraste/panel_eph_*.csv`.
+
 ### La vara "elección anterior" (23/12, gratis, exploratorio)
 
 `scripts/vara_transicion.py`, con las respuestas guardadas de `valores_opc2`. La base del repo aprende la relación 2023 → 2025
@@ -425,3 +481,12 @@ ajusta con todos los circuitos iguales y se evalúa ponderando por votos. Error 
 3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
 4. Para separar SimAR de la base hace falta más test: correr toda la provincia (unos US$ 28 en lote) o combinar SimAR con la base (ensamble) y ver si el ensamble le gana a las dos.
 4. Agregar la línea de base de encuestas.
+
+### Variedad con datos y el modelo solo para el argmax (22/12, gratis)
+
+`scripts/cv_variedad.py`, respuestas guardadas de `valores_opc2`, 103 circuitos de train con agentes, 5 folds. Nada de
+2025 como insumo salvo lambda por CV. Error ponderado (pp): base elección anterior 3,54; crudo 3,80; argmax por agente
+10,70; argmax por tipo de votante (voto 2023 x edad x educación x tipo de circuito, 114 tipos) 10,19; mezcla argmax/crudo
+y tipo/crudo: el CV elige lambda = 1 (crudo) en los 5 folds; fidelidad 2019→2023 (r = 0,47, sin 2025) 5,21. El argmax
+acierta las filas grandes (HNP→PU 89%, JxC→LLA 85%) pero borra DC, FP y Otros, y eso pesa más por circuito. Ninguna
+variante le gana al crudo ni a la base: no hay variedad por persona en datos previos a 2025 que el modelo no tenga ya.

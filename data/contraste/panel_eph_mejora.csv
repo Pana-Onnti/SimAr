@@ -1,0 +1,73 @@
+ambito,hogares,pregunta,modelo,mejora_pct,ic_lo,ic_hi
+31 aglomerados,10497,todas,repetir tasa local,0.0,-0.1,0.2
+31 aglomerados,10497,todas,solo tasa local,0.0,0.0,0.0
+31 aglomerados,10497,todas,perfil,3.4,2.6,4.1
+31 aglomerados,10497,todas,misma conducta hace un año,3.6,2.8,4.4
+31 aglomerados,10497,todas,las 5 conductas,3.7,2.8,4.7
+31 aglomerados,10497,todas,5 conductas + perfil,5.7,4.6,6.8
+31 aglomerados,10497,gastó ahorros,repetir tasa local,-0.1,-0.5,0.3
+31 aglomerados,10497,gastó ahorros,solo tasa local,0.0,0.0,0.0
+31 aglomerados,10497,gastó ahorros,perfil,0.4,-0.3,1.0
+31 aglomerados,10497,gastó ahorros,misma conducta hace un año,2.0,0.8,3.3
+31 aglomerados,10497,gastó ahorros,las 5 conductas,1.8,0.5,3.2
+31 aglomerados,10497,gastó ahorros,5 conductas + perfil,2.2,0.9,3.6
+31 aglomerados,10497,pidió préstamo a familiares o amigos,repetir tasa local,-0.1,-0.2,0.0
+31 aglomerados,10497,pidió préstamo a familiares o amigos,solo tasa local,0.0,0.0,0.0
+31 aglomerados,10497,pidió préstamo a familiares o amigos,perfil,2.2,0.8,3.8
+31 aglomerados,10497,pidió préstamo a familiares o amigos,misma conducta hace un año,3.7,2.4,5.0
+31 aglomerados,10497,pidió préstamo a familiares o amigos,las 5 conductas,3.5,1.9,5.2
+31 aglomerados,10497,pidió préstamo a familiares o amigos,5 conductas + perfil,4.6,2.6,6.6
+31 aglomerados,10497,pidió préstamo a banco o financiera,repetir tasa local,-0.4,-0.7,-0.0
+31 aglomerados,10497,pidió préstamo a banco o financiera,solo tasa local,0.0,0.0,0.0
+31 aglomerados,10497,pidió préstamo a banco o financiera,perfil,1.3,0.0,2.4
+31 aglomerados,10497,pidió préstamo a banco o financiera,misma conducta hace un año,3.3,1.6,5.0
+31 aglomerados,10497,pidió préstamo a banco o financiera,las 5 conductas,3.9,2.1,5.7
+31 aglomerados,10497,pidió préstamo a banco o financiera,5 conductas + perfil,4.3,2.1,6.5
+31 aglomerados,10497,compró en cuotas o al fiado,repetir tasa local,0.4,0.1,0.8
+31 aglomerados,10497,compró en cuotas o al fiado,solo tasa local,0.0,0.0,0.0
+31 aglomerados,10497,compró en cuotas o al fiado,perfil,8.8,6.9,10.5
+31 aglomerados,10497,compró en cuotas o al fiado,misma conducta hace un año,5.8,4.0,7.4
+31 aglomerados,10497,compró en cuotas o al fiado,las 5 conductas,5.9,4.1,7.7
+31 aglomerados,10497,compró en cuotas o al fiado,5 conductas + perfil,11.4,9.2,13.5
+31 aglomerados,10497,vendió pertenencias,repetir tasa local,0.1,-0.2,0.3
+31 aglomerados,10497,vendió pertenencias,solo tasa local,0.0,0.0,0.0
+31 aglomerados,10497,vendió pertenencias,perfil,0.1,-0.9,1.3
+31 aglomerados,10497,vendió pertenencias,misma conducta hace un año,1.7,0.0,3.3
+31 aglomerados,10497,vendió pertenencias,las 5 conductas,2.4,0.4,4.4
+31 aglomerados,10497,vendió pertenencias,5 conductas + perfil,1.9,-0.3,4.0
+Río Cuarto,348,todas,repetir tasa local,1.9,0.9,3.0
+Río Cuarto,348,todas,solo tasa local,0.0,0.0,0.0
+Río Cuarto,348,todas,perfil,-0.5,-3.7,2.4
+Río Cuarto,348,todas,misma conducta hace un año,-1.4,-4.8,2.1
+Río Cuarto,348,todas,las 5 conductas,-0.6,-4.2,3.1
+Río Cuarto,348,todas,5 conductas + perfil,-0.1,-4.4,4.0
+Río Cuarto,348,gastó ahorros,repetir tasa local,-0.5,-0.9,-0.2
+Río Cuarto,348,gastó ahorros,solo tasa local,0.0,0.0,0.0
+Río Cuarto,348,gastó ahorros,perfil,2.0,-0.4,4.4
+Río Cuarto,348,gastó ahorros,misma conducta hace un año,3.6,-0.6,8.0
+Río Cuarto,348,gastó ahorros,las 5 conductas,3.8,-0.4,8.0
+Río Cuarto,348,gastó ahorros,5 conductas + perfil,4.9,-0.3,9.8
+Río Cuarto,348,pidió préstamo a familiares o amigos,repetir tasa local,-0.5,-0.9,-0.2
+Río Cuarto,348,pidió préstamo a familiares o amigos,solo tasa local,0.0,0.0,0.0
+Río Cuarto,348,pidió préstamo a familiares o amigos,perfil,4.8,-0.5,8.9
+Río Cuarto,348,pidió préstamo a familiares o amigos,misma conducta hace un año,0.5,-5.8,6.5
+Río Cuarto,348,pidió préstamo a familiares o amigos,las 5 conductas,2.6,-3.9,9.8
+Río Cuarto,348,pidió préstamo a familiares o amigos,5 conductas + perfil,3.4,-3.9,10.1
+Río Cuarto,348,pidió préstamo a banco o financiera,repetir tasa local,4.6,1.9,9.1
+Río Cuarto,348,pidió préstamo a banco o financiera,solo tasa local,0.0,0.0,0.0
+Río Cuarto,348,pidió préstamo a banco o financiera,perfil,3.9,-2.7,9.0
+Río Cuarto,348,pidió préstamo a banco o financiera,misma conducta hace un año,2.1,-6.6,10.4
+Río Cuarto,348,pidió préstamo a banco o financiera,las 5 conductas,3.9,-5.3,12.5
+Río Cuarto,348,pidió préstamo a banco o financiera,5 conductas + perfil,3.3,-9.7,13.2
+Río Cuarto,348,compró en cuotas o al fiado,repetir tasa local,4.3,1.9,6.9
+Río Cuarto,348,compró en cuotas o al fiado,solo tasa local,0.0,0.0,0.0
+Río Cuarto,348,compró en cuotas o al fiado,perfil,-5.8,-13.6,1.2
+Río Cuarto,348,compró en cuotas o al fiado,misma conducta hace un año,-7.3,-13.9,-1.1
+Río Cuarto,348,compró en cuotas o al fiado,las 5 conductas,-6.7,-13.7,-0.2
+Río Cuarto,348,compró en cuotas o al fiado,5 conductas + perfil,-6.3,-14.8,1.5
+Río Cuarto,348,vendió pertenencias,repetir tasa local,-0.1,-0.4,0.1
+Río Cuarto,348,vendió pertenencias,solo tasa local,0.0,0.0,0.0
+Río Cuarto,348,vendió pertenencias,perfil,0.3,-0.8,1.4
+Río Cuarto,348,vendió pertenencias,misma conducta hace un año,1.0,-2.4,5.6
+Río Cuarto,348,vendió pertenencias,las 5 conductas,1.4,-3.1,5.8
+Río Cuarto,348,vendió pertenencias,5 conductas + perfil,0.9,-4.4,5.6
