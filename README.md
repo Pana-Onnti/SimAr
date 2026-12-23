@@ -401,6 +401,30 @@ respondiendo igual. **Se descarta.**
 **Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
 *ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
 
+## Perfiles con personas reales de la EPH (gratis, `scripts/perfiles_eph.py`, 23/12/2026)
+
+Hasta ahora la población sorteaba cada rasgo por separado y usaba una tabla de edad por educación inventada
+(`SEMILLA_EDAD_EDUC`). Además, a todo el que no era jubilado le asignaba un trabajo, cuando en Río Cuarto el 24,6% de los
+mayores de 16 no trabaja ni está jubilado. Ahora cada agente puede copiar la combinación completa de rasgos de una persona
+anónima de la EPH de Río Cuarto. Se construye con 2024 y 2025 y se examina con el 1T y 2T de 2026, sin viviendas repetidas.
+
+El error es la distancia de variación total promedio entre pares de seis rasgos: el porcentaje de gente en el cruce equivocado.
+
+| Población | Error |
+|---|---|
+| Método actual (con totales de la EPH en lugar del Censo) | 22,7 |
+| Rasgos por separado, pero con las cinco situaciones laborales | 15,3 |
+| Donantes de Gran Córdoba | 7,6 |
+| Donantes de los 31 aglomerados | 6,5 |
+| Donantes de Gran Córdoba con totales de Río Cuarto | 4,3 |
+| **Donantes de Río Cuarto** | **4,0** |
+| Ruido muestral del examen | 3,5 |
+
+**Límite.** Una población más real no predice sola la conducta. En las cinco preguntas de consumo de los hogares, conocer el
+perfil completo mejora entre -2,3% y 3,1% el error cuadrático frente a decir el promedio local de 2024-25, y todos los
+intervalos del 95% incluyen el cero (`data/contraste/perfiles_eph_consumo.csv`). Todavía no se probó en el voto ni está
+conectada a `correr_claude_rio_cuarto.py`. La EPH cubre la ciudad, no los pueblos del departamento.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.

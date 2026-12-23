@@ -38,3 +38,18 @@ def test_recalibrador_deshace_compresion_e_inclinacion():
     real, sim = a_p(z), a_p(0.5 * z - 0.3)
     out = Recalibrador().ajustar(sim, real).aplicar(sim)
     assert np.allclose(out.to_numpy(), real.to_numpy(), atol=1e-6)
+
+
+def test_rastrillar_respeta_totales_y_universo():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from perfiles_eph import rama, rastrillar
+    sexo = np.array(["m", "v", "m", "v"])
+    r = np.array(["agro", "comercio", "comercio", "no trabaja"])
+    todos, ocup = np.ones(4, bool), r != "no trabaja"
+    w = rastrillar(None, np.array([1.0, 2.0, 3.0, 4.0]),
+                   [(todos, sexo, {"m": 0.6, "v": 0.4}), (ocup, r, {"agro": 0.3, "comercio": 0.7})])
+    assert abs(w[sexo == "m"].sum() - 0.6) < 1e-6
+    assert abs(w[r == "agro"].sum() / w[ocup].sum() - 0.3) < 1e-6
+    assert [rama(x) for x in (101, 1009, 4803, 97, np.nan)] == ["agro", "industria", "comercio", "domestico", "no trabaja"]
