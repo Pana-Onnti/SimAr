@@ -401,6 +401,24 @@ respondiendo igual. **Se descarta.**
 **Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
 *ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
 
+### La vara "elección anterior" (23/12, gratis, exploratorio)
+
+`scripts/vara_transicion.py`, con las respuestas guardadas de `valores_opc2`. La base del repo aprende la relación 2023 → 2025
+con resultados de 2025 de otros circuitos, que los agentes no ven y que en 2027 no van a existir antes de votar. Además se
+ajusta con todos los circuitos iguales y se evalúa ponderando por votos. Error ponderado, en puntos:
+
+| | Train (103), fuera del ajuste | Test ya gastado (42) |
+|---|---|---|
+| Agentes solos (no ven 2025) | 3,80 | 3,77 |
+| Base del repo (ve 2025) | 3,56 | 3,44 |
+| Tabla de transición ponderada por votos (ve 2025) | **2,04** | **2,19** |
+
+- La tabla ponderada le gana a la base: -1,52 [-1,87; -1,05] en train y -1,25 [-1,70; -0,60] en test. Las mezclas que le
+  ganaban a la base del repo (3,16 y 2,92) no le ganan a esta. Sin ponderar, la tabla y la base quedan parejas.
+- Hacen falta dos varas: una de interpolación (ve 2025) y otra de pronóstico (solo lo que se sabe antes de votar).
+- Aun regalándoles el total provincial real, los agentes (2,85) quedan peor que su propia tabla promedio (2,57).
+- La participación bajó de 76,2% a 64,9% entre las dos elecciones y los agentes no la simulan.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
