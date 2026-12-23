@@ -1,0 +1,126 @@
+# Pilotos pagos contra la API de Anthropic (gastan del saldo de Onnti, que aceptó el 22/12 que arranquen sin su click).
+# Se disparan SOLO al cambiar pilotos/pedido.txt en una rama claude/** del propio repo (los forks no pueden pushear
+# acá y los PR no disparan este workflow), o a mano desde Actions. Cada piloto tiene tope de US$2: si la estimación con
+# margen lo pasa, no manda nada.
+# El repo es público: el log no muestra nada por persona. LAPOP se baja en la corrida (licencia aceptada por el dueño,
+# uso de investigación no comercial), no se sube como artefacto y se borra al final.
+name: Pilotos
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pilotos/pedido.txt"]
+  workflow_dispatch:
+    inputs:
+      piloto:
+        description: "Nombre del piloto (ver pilotos/README.md)"
+        required: true
+
+permissions:
+  contents: read
+  actions: read  # perfil-eph baja las respuestas del piloto sexo-edad para comparar de a pares
+
+jobs:
+  piloto:
+    if: github.repository == 'Pana-Onnti/SimAr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install numpy pandas "anthropic==0.125.0"
+      - name: Leer el pedido
+        id: pedido
+        shell: bash
+        env:
+          INPUT: ${{ inputs.piloto }}
+        run: |
+          p="${INPUT:-$(grep -v '^#' pilotos/pedido.txt | head -1 | tr -d '[:space:]')}"
+          case "$p" in
+            sexo-edad) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_sexo_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
+            emociones) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_emo_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
+            esfuerzo-alto) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_esf-high_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
+            perfil-eph) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_eph_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
+          esac
+          echo "piloto=$p" >> "$GITHUB_OUTPUT"
+          echo "Piloto: $p" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Bajar LAPOP Argentina 2023 (no queda en el repo ni en artefactos)
+        run: |
+          mkdir -p data/raw/lapop
+          curl -sfL -b "lp_usage_agreed=1" -o data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta \
+            "https://www.vanderbilt.edu/center-for-global-democracy/data/?lp_download=2417"
+          head -c 64 data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta | grep -q "stata_dta" \
+            || { echo "La descarga de LAPOP no es un .dta" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+      - name: Bajar la EPH y las respuestas del piloto sexo-edad
+        if: steps.pedido.outputs.piloto == 'perfil-eph'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p data/raw/eph "$RUNNER_TEMP/ref"
+          for t in 3_Trim_2024 4_Trim_2024 1_Trim_2025 2_Trim_2025; do
+            curl -sSfL --retry 3 -o "data/raw/eph/EPH_usu_${t}_txt.zip" "https://www.indec.gob.ar/ftp/cuadros/menusuperior/eph/EPH_usu_${t}_txt.zip"
+            unzip -tq "data/raw/eph/EPH_usu_${t}_txt.zip"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17581894604/zip" > "$RUNNER_TEMP/ref.zip"
+          unzip -q "$RUNNER_TEMP/ref.zip" -d "$RUNNER_TEMP/ref"
+          f=$(find "$RUNNER_TEMP/ref" -name '*_opc2_sexo_m150.jsonl' | head -1)
+          test "$(wc -l < "$f")" -ge 300
+          cp "$f" data/cordoba/
+      - name: Correr el piloto
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          PILOTO: ${{ steps.pedido.outputs.piloto }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "Falta el secreto ANTHROPIC_API_KEY" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
+          set -o pipefail
+          base="--eleccion 2025 --modelo claude-opus-4-6 --ambito cordoba --muestra 150 --por-celda 1 --variantes 1 --batch --tope-usd 2 --sin-ejemplo"
+          case "$PILOTO" in
+            sexo-edad)
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_sexo \
+                --piloto HNP:100,JxC:100,LLA:50,UxP:50 --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
+            perfil-eph)
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_eph \
+                --piloto HNP:100,JxC:100,LLA:50,UxP:50 \
+                --comparar ancla_rama_swing_valores_opc2_sexo,ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
+            emociones)
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_emo \
+                --piloto HNP:60,JxC:60,LLA:40,UxP:40 --ajustar-al-tope --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
+            esfuerzo-alto)
+              # 1) 20 agentes para medir cuánto piensa el modelo; 2) los 200, achicados si no entran en el tope.
+              # El tope de US$2 cuenta lo ya gastado en las dos etapas (mismo archivo de respuestas).
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2 --esfuerzo high \
+                --piloto HNP:6,JxC:6,LLA:4,UxP:4 2>&1 | tee resultado.txt
+              python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2 --esfuerzo high \
+                --piloto HNP:60,JxC:60,LLA:40,UxP:40 --ajustar-al-tope --comparar ancla_rama_swing_valores_opc2 2>&1 | tee -a resultado.txt ;;
+          esac
+      - name: Borrar LAPOP
+        if: always()
+        run: rm -rf data/raw/lapop
+      - name: Respuestas (solo id del agente, probabilidades y tokens)
+        if: steps.pedido.outputs.piloto == 'perfil-eph'
+        run: cat "${{ steps.pedido.outputs.salida }}"
+      - name: Publicar el resumen
+        if: always()
+        run: |
+          if [ -f resultado.txt ]; then
+            { echo '```'; cat resultado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: piloto-${{ steps.pedido.outputs.piloto }}
+          path: |
+            resultado.txt
+            ${{ steps.pedido.outputs.salida }}
+          if-no-files-found: ignore

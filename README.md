@@ -401,6 +401,23 @@ respondiendo igual. **Se descarta.**
 **Lectura:** con Opus 4.6 en esfuerzo bajo, la respuesta depende del voto 2023 y de la idea que tiene el modelo sobre
 *ese electorado en bloque*, no de la identidad individual escrita en la biografía. Sumar texto de identidad tocó techo.
 
+### Sexo y edad concreta (22/12, GitHub Actions, ~US$0,90)
+
+`--capas ancla_rama_swing_valores_opc2_sexo`: cada agente pasa de "una persona de entre 16 y 29 años" a, por ejemplo,
+"una mujer de 28 años". El sexo sale de la proporción de mujeres de su circuito y la edad de la pirámide quinquenal
+(Censo 2022, `data/cordoba/censo_sexo_edad.csv`). Mismos 300 agentes de train, sin otro cambio.
+
+| Votó en 2023 → | Real (ecológico) | Sin sexo ni edad | Con sexo y edad |
+|---|---|---|---|
+| HNP → PU / LLA | 90 / 0 | 51 / 20 | 52 / 19 |
+| JxC → LLA / PU | 81 / 0 | 45 / 30 | 45 / 31 |
+| LLA → LLA | 71 | 74 | 75 |
+| UxP → PU / DC / FP | 13 / 36 / 35 | 36 / 13 / 38 | 36 / 13 / 38 |
+
+**No cambia nada.** Entre mujeres y varones la diferencia es de 4 pp como máximo. Es otra confirmación de que el
+modelo no usa los atributos individuales y responde por el voto 2023 en bloque. Corrió con el workflow `Pilotos`
+(`pilotos/README.md`).
+
 ## Perfiles con personas reales de la EPH (gratis, `scripts/perfiles_eph.py`, 23/12/2026)
 
 Hasta ahora la población sorteaba cada rasgo por separado y usaba una tabla de edad por educación inventada
@@ -446,3 +463,12 @@ La regla fijada antes de correr no decía en qué ámbito se aplicaba. Detalle e
 3. Elegir la corrección (ninguna, solo sesgo $b_k$, o afín) por validación cruzada en train.
 4. Para separar SimAR de la base hace falta más test: correr toda la provincia (unos US$ 28 en lote) o combinar SimAR con la base (ensamble) y ver si el ensamble le gana a las dos.
 4. Agregar la línea de base de encuestas.
+
+### Variedad con datos y el modelo solo para el argmax (22/12, gratis)
+
+`scripts/cv_variedad.py`, respuestas guardadas de `valores_opc2`, 103 circuitos de train con agentes, 5 folds. Nada de
+2025 como insumo salvo lambda por CV. Error ponderado (pp): base elección anterior 3,54; crudo 3,80; argmax por agente
+10,70; argmax por tipo de votante (voto 2023 x edad x educación x tipo de circuito, 114 tipos) 10,19; mezcla argmax/crudo
+y tipo/crudo: el CV elige lambda = 1 (crudo) en los 5 folds; fidelidad 2019→2023 (r = 0,47, sin 2025) 5,21. El argmax
+acierta las filas grandes (HNP→PU 89%, JxC→LLA 85%) pero borra DC, FP y Otros, y eso pesa más por circuito. Ninguna
+variante le gana al crudo ni a la base: no hay variedad por persona en datos previos a 2025 que el modelo no tenga ya.
