@@ -203,3 +203,25 @@ mucho el error (de 2,1 a 1,7). En el total nacional la señal es de 1,6 puntos y
 - **Límites:** es exploratorio, porque ya vimos los datos de 2026 antes de escribir esto. Los trimestres se superponen y las
   preguntas se repiten, así que el IC es algo angosto: por eso se informa también remuestreando preguntas. Falta información de
   crédito (tasas, cuotas), que no tenemos y puede pesar en los préstamos.
+
+## Resultado de `ancla-contraste` (23/12)
+
+Run 51387912738, US$0,62, 120 respuestas de 120. **No pasa (no concluyente)**: no se usa el modelo de lenguaje para consumo.
+Error medio en los 25 cambios del examen, en puntos. La diferencia es contra repetir el último dato.
+
+| Predicción | Error | Diferencia [IC 95%] |
+|---|---|---|
+| Repetir el último dato | 1,42 | |
+| Contraste, lambda 0,68 (principal) | 1,34 | -0,08 [-0,59; 0,42] |
+| Nivel, lambda 0,57 | 1,33 | -0,09 [-0,45; 0,28] |
+| Contraste sin calibrar | 1,70 | +0,28 [-0,30; 0,90] |
+| Nivel sin calibrar | 1,69 | +0,27 [-0,20; 0,77] |
+| Sumar el cambio medio de los pares de ajuste | 2,06 | +0,64 [-0,05; 1,36] |
+| Repetir el cambio del año anterior | 2,50 | +1,08 [0,29; 1,92] |
+
+- Contraste y nivel empatan (0,01 [-0,24; 0,26]). Las dos consignas reciben el último dato.
+- La correlación con el cambio real es 0,71 en ajuste y 0,54 en examen (contraste). Con 25 cambios, una señal de ese tamaño se
+  nos escapa casi siempre: el piloto no prueba que no la haya.
+- Descriptivo, mirado después: el préstamo bancario subió 2,2 puntos en promedio en el examen y contraste previó 0,5.
+- Es exploratorio. Para repetirlo con el 3T 2026 hay que fijar antes la regla; un trimestre suma solo 5 cambios.
+- Se reproduce sin gastar: `python scripts/piloto_contraste.py --evaluar`.
