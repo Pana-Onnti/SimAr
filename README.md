@@ -425,6 +425,21 @@ perfil completo mejora entre -2,3% y 3,1% el error cuadrático frente a decir el
 intervalos del 95% incluyen el cero (`data/contraste/perfiles_eph_consumo.csv`). Todavía no se probó en el voto ni está
 conectada a `correr_claude_rio_cuarto.py`. La EPH cubre la ciudad, no los pueblos del departamento.
 
+## Conducta previa de cada hogar (gratis, `scripts/panel_eph.py`, 23/12/2026)
+
+La EPH vuelve a la misma vivienda un año después. Se entrenó con 21.146 pares 2024 -> 2025 y se examinó con 10.497 pares
+2025 -> 2026 (348 de Río Cuarto), con el mismo jefe o jefa y sin viviendas compartidas. El número es cuánto baja el error
+cuadrático en las cinco preguntas de consumo frente a conocer solo la tasa local del año anterior.
+
+| Qué se sabe del hogar | 31 aglomerados | Río Cuarto |
+|---|---|---|
+| Perfil | 3,4% [2,6; 4,1] | -0,5% [-3,7; 2,4] |
+| Las 5 conductas de hace un año | 3,7% [2,8; 4,7] | -0,6% [-4,2; 3,1] |
+| Conductas + perfil | **5,7% [4,6; 6,8]** | -0,1% [-4,4; 4,0] |
+
+Pasa la regla en el país: conducta y perfil suman. En Río Cuarto no se ve mejora y 348 hogares no alcanzan para descartarla.
+La regla fijada antes de correr no decía en qué ámbito se aplicaba. Detalle en `data/contraste/panel_eph_*.csv`.
+
 ## Próximos pasos
 
 2. Reemplazar la semilla de IPF por la tabla edad × educación de EPH.
