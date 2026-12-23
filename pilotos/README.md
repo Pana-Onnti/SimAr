@@ -10,6 +10,7 @@ tiene tope de US$2, y antes de cada uno se le avisa a Onnti cuánto cuesta.
 | `esfuerzo-alto` | Los mismos agentes que `valores_opc2` (200 de train), con `effort: high` en vez de `low`. Primero 20 para medir cuánto piensa; después el resto, achicado si no entra en el tope | hasta US$2 |
 | `emociones` | Los mismos 200 agentes con esfuerzo bajo, pero en vez de "pensá si algo te haría cambiar" dicen qué sienten por cada opción (esperanza, bronca, miedo, rechazo, de 0 a 3) y votan sin justificar. Mismo criterio que `esfuerzo-alto` | ~US$1, hasta US$2 |
 | `perfil-eph` | Los mismos 300 agentes que `sexo-edad`, pero cada uno con el perfil completo de una persona anónima de la EPH (sexo, edad, estudio, trabajo, salud, hogar, ingresos y cómo llegó a fin de mes), 3T 2024 a 2T 2025 | US$0,94 |
+| `sin-voto-2023` | Los mismos 300 agentes y perfiles que `perfil-eph`, sin decirles qué votaron en 2023 (peso cero) | ~US$0,90 |
 
 Para sumar un piloto: agregar el nombre al `case` de los dos pasos del workflow y una fila acá.
 
@@ -51,3 +52,20 @@ La medida es la distancia entre las transiciones 2023 -> 2025 de los agentes y l
 - **Usa el perfil** si el R² del voto 2023 baja 10 puntos o más frente a la referencia.
 - Solo si mejora se propone escalar. Si no mejora, no se prueban más textos de perfil para el voto.
 - La tabla según cómo llegó el hogar a fin de mes es descriptiva: no decide nada.
+
+## Criterio fijado antes de correr `sin-voto-2023` y sin haber visto `perfil-eph` (23/12)
+
+Onnti pidió probar distintos pesos para el voto 2023. `perfil-eph` es peso 1 y `sin-voto-2023` es peso 0. El resto sale
+gratis (`scripts/pesos_voto.py`): p_w proporcional a p_con^w * p_sin^(1-w), con w de 0 a 3 cada 0,25. Entre 0 y 1 le resta
+importancia al voto 2023; arriba de 1 le da más de la que le dio el modelo.
+
+- Con p_w se arma la tabla de transición media por voto 2023 (la fila "Otros" sale de `valores_opc2`: no hay agentes en
+  el piloto) y se predice cada circuito de train desde su resultado 2023. Error: MAE por circuito ponderado por votos.
+- w se elige en 4 grupos de circuitos y se mide en el quinto.
+- **Cambiar el peso sirve** si el error con w elegido así es menor que con w = 1 y todo el IC 95% de la diferencia
+  (bootstrap de circuitos y de agentes) queda debajo de cero.
+- **Control:** promediar dos versiones distintas del modelo ya baja el error aunque las dos sepan el voto 2023. Con
+  `valores` y `valores_opc2` baja 0,21 pp. Una mejora de ese tamaño o menor no se puede atribuir al peso del voto.
+- **Vale escalar** solo si además no pierde contra la base "elección anterior" (3,54 pp).
+- Límite: sin el voto 2023, los valores de LAPOP todavía incluyen la simpatía partidaria, elegida según ese voto. El peso
+  cero no es "sin información política".

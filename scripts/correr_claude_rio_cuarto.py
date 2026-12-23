@@ -398,7 +398,7 @@ def biografia(a: dict) -> str:
         texto = f"{primera}. {ident} {resto}"
     if isinstance(a.get("rama"), str):
         texto += f" Trabajás en {RAMAS[a['rama']]}."
-    if isinstance(a.get("voto_previo"), str):
+    if isinstance(a.get("voto_previo"), str) and a.get("oculta_voto_previo") is not True:
         voto = (VOTO_2023_NOMBRES if a.get("con_nombres") is True else VOTO_2023)[a["voto_previo"]]
         texto += f" En la primera vuelta presidencial de 2023 votaste {voto}."
         if isinstance(a.get("balotaje"), str):
@@ -650,7 +650,8 @@ def main():
                    "ancla_rama_swing_valores_nombres", "ancla_rama_swing_valores_fichas", "ancla_rama_swing_valores_fichas_ctx",
                    "ancla_rama_swing_valores_opc2_voto",
                    "ancla_rama_swing_valores_nombres_sub", "ancla_rama_swing_valores_opc2_sexo",
-                   "ancla_rama_swing_valores_opc2_emo", "ancla_rama_swing_valores_opc2_eph")
+                   "ancla_rama_swing_valores_opc2_emo", "ancla_rama_swing_valores_opc2_eph",
+                   "ancla_rama_swing_valores_opc2_eph_sin23")
     if args.capas in ("ancla_rama_swing", "ancla_rama_swing_ctx") + CON_VALORES:
         vs = VARIANTES_SWING_2025
         if args.capas.endswith("_ctx"):
@@ -660,7 +661,7 @@ def main():
         args.variantes = 1
     if args.capas.endswith("_ctx"):
         print("Consigna:", cfg["variantes"][0][:900])
-    if args.capas.endswith(("_opc2", "_opc2_voto", "_opc2_sexo", "_opc2_emo", "_opc2_eph")):
+    if args.capas.endswith(("_opc2", "_opc2_voto", "_opc2_sexo", "_opc2_emo", "_opc2_eph", "_opc2_eph_sin23")):
         cfg = dict(cfg, opciones=OPCIONES_2025_V2)
     if args.capas.endswith("_emo"):  # cambia solo el paso de razonar por el de sentir; el ancla en 2023 queda igual
         cfg = dict(cfg, esquema=ESQUEMA_EMO, salida=300, variantes=[v.replace(
@@ -670,6 +671,14 @@ def main():
             "(nada) a 3 (mucho). Con eso, sin justificar nada, devolvé la probabilidad de que vote cada opción (suman 1).")
             for v in cfg["variantes"]])
         assert "sin razonarlo" in cfg["variantes"][0]
+    if args.capas.endswith("_sin23"):
+        cfg = dict(cfg, variantes=[v.replace(
+            "Partí de tu voto de 2023: la mayoría de la gente sigue votando en la misma línea que la vez anterior. "
+            "Primero identificá qué opción de hoy es la continuidad más natural de ese voto. Después pensá si algo "
+            "concreto de estos dos años, en tu vida o en tu entorno, te haría cambiar, y a cuál. ",
+            "Pensá qué opción va mejor con tu vida, tus valores y tu entorno, y si algo concreto de estos dos años "
+            "pesa en tu decisión. ") for v in cfg["variantes"]])
+        assert "tu voto de 2023" not in cfg["variantes"][0]
     if args.capas.endswith("_voto"):
         cfg = dict(cfg, esquema=ESQUEMA_VOTO, variantes=[v.replace(
             "Devolvé la probabilidad de que vote cada opción (suman 1).",
@@ -693,9 +702,11 @@ def main():
             agentes = agregar_sexo_edad(agentes, pd.read_csv(ruta("data/censo_sexo_edad.csv"), dtype={"circuito": str})
                                         .set_index("circuito"))
             print("Mujeres entre los agentes (ponderado):", round(float(np.average(agentes.sexo == "mujer", weights=agentes.peso)), 3))
-        if args.capas.endswith("_eph"):
+        if args.capas.endswith(("_eph", "_eph_sin23")):
             agentes = agregar_eph(agentes, censo, ramas, seccion)
             print("Situación de los agentes (%):", (agentes.eph.map(lambda e: e["situacion"]).value_counts(normalize=True) * 100).round(0).to_dict())
+        if args.capas.endswith("_sin23"):  # peso cero: el agente conserva su id y sus pesos, pero no se le dice qué votó
+            agentes["oculta_voto_previo"] = True
         if args.capas.endswith("_sub"):
             import hashlib
             agentes["saliente"] = True
