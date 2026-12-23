@@ -160,3 +160,25 @@ Medida: distancia a las transiciones reales de train, como en `perfil-eph`, con 
   tantos hogares que mejoraron (32) como que empeoraron (33), en el promedio se cancela.
 - Lectura (hipótesis): lo que falla es el nivel, un sesgo parejo del modelo hacia repartir el voto. Los datos por persona
   mueven a cada agente alrededor de ese nivel, pero no lo corrigen.
+
+## Base + cambio de los agentes (23/12, sin API): los agentes no aportan
+
+`scripts/base_mas_agentes.py`, con las respuestas guardadas de `valores_opc2` en 103 circuitos de train (2.484 agentes). Todo
+se elige con validación cruzada anidada y se mide en circuitos fuera del ajuste. La regla se fijó antes de correr y está
+en el docstring. Error por circuito ponderado, en puntos (menos es mejor):
+
+| | Error | Contra la base (IC 95%) |
+|---|---|---|
+| Elección anterior sola (base) | 3,56 | |
+| Agentes solos | 3,80 | +0,23 [-0,20; +0,76] |
+| **Base + desvío de los agentes (prueba principal)** | **3,71** | **+0,15 [+0,05; +0,26]** |
+| Mezcla de la base con cada agente | 3,16 | -0,41 [-0,59; -0,17] |
+| Mezcla de la base con el agente promedio (agregada después) | 3,09 | -0,47 [-0,68; -0,24] |
+| Fidelidad + agentes, sin base | 3,46 | -0,11 [-0,52; +0,37] |
+
+- **No pasa.** Lo que los agentes saben del circuito por encima de su voto 2023 no baja el error, y no le gana a barajarlo
+  al azar entre circuitos (mejor que el 24% de los barajados; el criterio pedía 95%).
+- **La mezcla sí le gana a la base, pero no por los perfiles.** Da lo mismo reemplazar a los agentes por una sola tabla con
+  cómo se mueve en promedio cada votante de 2023 (diferencia +0,06 [-0,08; +0,22]).
+- Límite: es una sola elección y los mismos circuitos de train ya usados muchas veces. La mezcla no está confirmada en
+  circuitos limpios.
