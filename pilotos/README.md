@@ -108,3 +108,19 @@ efecto es de 10 puntos o más. Es un diagnóstico: que responda no quiere decir 
 - Responde solo con "cambio": falta contar cómo cambió el hogar desde 2023, no la foto.
 - Responde solo con la consigna replanteada: la consigna tapa la economía.
 - No responde en ningún caso: es el modelo.
+
+## Resultado de `sensibilidad` (23/12, run 51378070787, US$0,85): el planteo tapaba la economía
+
+P(LLA) con el bolsillo muy bien menos muy mal, en puntos, 28 agentes de a pares:
+
+| Datos | Consigna actual | Consigna replanteada |
+|---|---|---|
+| Foto del hogar (como en `perfil-eph`) | 6,9 [4,0; 10,1] | 14,0 [10,6; 17,5] |
+| Foto + cómo cambió desde diciembre de 2023 | 20,9 [16,2; 25,6] | **30,6 [25,5; 35,4]** |
+
+- Con la foto y la consigna actual no llega a los 10 puntos fijados, ni con un bolsillo extremo. Con cualquiera de los dos
+  arreglos sí. Contar el cambio pesa más (+14,0) que replantear la consigna (+7,0), y se suman.
+- La consigna replanteada cambia dos cosas juntas: escribir una razón y sacar "la mayoría sigue igual". No sabemos cuál pesa.
+- Son casos extremos: la respuesta con hogares reales va a ser menor. Y que responda no quiere decir que acierte.
+- `perfil-eph` y `sin-voto-2023` no prueban que el perfil sea inútil: se corrieron con el planteo que lo tapaba. La regla de
+  no probar más textos de perfil se levanta por este motivo, para una prueba con trayectorias reales del panel de la EPH.
