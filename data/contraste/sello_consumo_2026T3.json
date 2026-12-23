@@ -2,9 +2,31 @@
  "que": "EPH 3T 2026, total de 31 aglomerados, % de hogares que contestó que sí (V13 a V17)",
  "sellado": "2026-12-23",
  "publicacion_prevista": "2027-02-04",
- "vara": {"V13": 34.0, "V14": 17.4, "V15": 14.7, "V16": 47.5, "V17": 10.8},
+ "vara": {
+  "V13": 34.0,
+  "V14": 17.4,
+  "V15": 14.7,
+  "V16": 47.5,
+  "V17": 10.8
+ },
  "vara_descripcion": "repetir el 2T 2026",
- "secundaria": {"V13": 34.8, "V14": 15.7, "V15": 13.9, "V16": 49.7, "V17": 9.5},
+ "secundaria": {
+  "V13": 34.8,
+  "V14": 15.7,
+  "V15": 13.9,
+  "V16": 49.7,
+  "V17": 9.5
+ },
  "secundaria_descripcion": "repetir el 3T 2025",
- "modelo": null
+ "modelo": {
+  "lambda": 0.139,
+  "sigue": true,
+  "prediccion": {
+   "V13": 34.01,
+   "V14": 17.41,
+   "V15": 14.69,
+   "V16": 47.31,
+   "V17": 10.81
+  }
+ }
 }

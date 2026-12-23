@@ -250,3 +250,19 @@ mejoran la vara en 21 trimestres: +0,07 [-0,08; 0,21] los tres juntos. Se reprod
   `scripts/preparar_credito_bcra.py`), sumados el 23/12 antes de correr. Sin modelo de lenguaje, el saldo y la tasa tampoco
   mejoran la vara: +0,08 [0,00; 0,17].
 - Una sola consigna, la de contraste. No se cambia nada después de ver la puerta.
+
+## Resultado de `trimestral` (23/12)
+
+Run 51419900404, US$0,56, 84 respuestas de 84. **Cruza la puerta por 0,009 puntos, o sea que empata con la vara.** Por la regla
+fijada antes se sella su predicción del 3T 2026, pero no hay señal de que aporte.
+
+| Examen, 5 trimestres ya vistos | Error | Diferencia [IC 95%] |
+|---|---|---|
+| Repetir el trimestre anterior | 0,708 | |
+| Trimestre anterior + lambda x cambio, lambda 0,14 | 0,699 | -0,009 [-0,06; 0,05] |
+
+- La correlación entre el cambio previsto y el real es 0,20 en ajuste y 0,15 en examen. Sin calibrar, el modelo erra 1,26.
+- La predicción sellada se aparta de la vara 0,19 puntos como mucho (V16: 47,31 contra 47,5). El 4/2/2027 no va a separar a los dos.
+- Mirado después, hipótesis: los préstamos crecían menos rápido a fines de 2024 y el modelo leyó "menos crecimiento" como "menos
+  hogares con préstamo", pero la proporción real siguió subiendo.
+- Sellar cada trimestre siguiente cuesta 6 consultas, unos US$0,04.
