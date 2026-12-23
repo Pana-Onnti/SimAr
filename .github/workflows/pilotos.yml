@@ -46,6 +46,7 @@ jobs:
             esfuerzo-alto) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_esf-high_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
             perfil-eph) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_eph_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
             sin-voto-2023) echo "salida=data/cordoba/respuestas_claude_2025_claude-opus-4-6_ancla_rama_swing_valores_opc2_eph_sin23_m150.jsonl" >> "$GITHUB_OUTPUT" ;;
+            sensibilidad) echo "salida=data/cordoba/respuestas_sensibilidad_claude-opus-4-6.jsonl" >> "$GITHUB_OUTPUT" ;;
             *) echo "Piloto desconocido: '$p'" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1 ;;
           esac
           echo "piloto=$p" >> "$GITHUB_OUTPUT"
@@ -58,7 +59,7 @@ jobs:
           head -c 64 data/raw/lapop/ARG_2023_LAPOP_AmericasBarometer_v1.0_w.dta | grep -q "stata_dta" \
             || { echo "La descarga de LAPOP no es un .dta" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
       - name: Bajar la EPH y las respuestas del piloto sexo-edad
-        if: contains(fromJSON('["perfil-eph", "sin-voto-2023"]'), steps.pedido.outputs.piloto)
+        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad"]'), steps.pedido.outputs.piloto)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -98,6 +99,8 @@ jobs:
               python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_eph_sin23 \
                 --piloto HNP:100,JxC:100,LLA:50,UxP:50 \
                 --comparar ancla_rama_swing_valores_opc2_sexo 2>&1 | tee resultado.txt ;;
+            sensibilidad)
+              python -u scripts/piloto_sensibilidad.py 2>&1 | tee resultado.txt ;;
             emociones)
               python -u scripts/correr_claude_rio_cuarto.py $base --capas ancla_rama_swing_valores_opc2_emo \
                 --piloto HNP:60,JxC:60,LLA:40,UxP:40 --ajustar-al-tope --comparar ancla_rama_swing_valores_opc2 2>&1 | tee resultado.txt ;;
@@ -113,7 +116,7 @@ jobs:
         if: always()
         run: rm -rf data/raw/lapop
       - name: Respuestas (solo id del agente, probabilidades y tokens)
-        if: contains(fromJSON('["perfil-eph", "sin-voto-2023"]'), steps.pedido.outputs.piloto)
+        if: contains(fromJSON('["perfil-eph", "sin-voto-2023", "sensibilidad"]'), steps.pedido.outputs.piloto)
         run: cat "${{ steps.pedido.outputs.salida }}"
       - name: Publicar el resumen
         if: always()

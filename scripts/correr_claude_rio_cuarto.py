@@ -613,6 +613,8 @@ def main():
     ap.add_argument("--tope-usd", type=float, default=0, help="si el costo estimado supera este tope, no manda nada")
     ap.add_argument("--comparar", default="", help="con --piloto: capa ya cacheada contra la cual comparar los mismos agentes")
     ap.add_argument("--solo-costo", action="store_true", help="estimar llamadas y costo sin llamar a la API")
+    ap.add_argument("--guardar-agentes", default="", help="guardar los agentes y la consigna en un pickle y salir, sin llamar a "
+                    "la API (trae respuestas de LAPOP: no subirlo a ningún lado)")
     args = ap.parse_args()
     cfg = ELECCIONES[args.eleccion]
     COLS = cfg["cols"]
@@ -738,6 +740,9 @@ def main():
         pool = agentes[~agentes.circuito.isin(test_m) & agentes.voto_previo.isin(cupos)]
         pool = pool.assign(_h=[hashlib.sha256(f"simar-piloto-v1:{a}".encode()).hexdigest() for a in pool.agente])
         agentes = pd.concat([g.sort_values("_h").head(cupos[k]) for k, g in pool.groupby("voto_previo")]).drop(columns="_h")
+    if args.guardar_agentes:
+        pd.to_pickle((agentes, cfg), args.guardar_agentes)
+        return
     pendientes = [(a, v) for a in agentes.to_dict("records") for v in range(args.variantes)
                   if (a["agente"], v) not in hechas]
     print(f"{len(comunes)} circuitos, {len(agentes)} agentes x {args.variantes} variantes; pendientes {len(pendientes)}")

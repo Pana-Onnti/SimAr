@@ -11,6 +11,7 @@ tiene tope de US$2, y antes de cada uno se le avisa a Onnti cuánto cuesta.
 | `emociones` | Los mismos 200 agentes con esfuerzo bajo, pero en vez de "pensá si algo te haría cambiar" dicen qué sienten por cada opción (esperanza, bronca, miedo, rechazo, de 0 a 3) y votan sin justificar. Mismo criterio que `esfuerzo-alto` | ~US$1, hasta US$2 |
 | `perfil-eph` | Los mismos 300 agentes que `sexo-edad`, pero cada uno con el perfil completo de una persona anónima de la EPH (sexo, edad, estudio, trabajo, salud, hogar, ingresos y cómo llegó a fin de mes), 3T 2024 a 2T 2025 | US$0,94 |
 | `sin-voto-2023` | Los mismos 300 agentes y perfiles que `perfil-eph`, sin decirles qué votaron en 2023 (peso cero) | ~US$0,90 |
+| `sensibilidad` | 28 agentes con el bolsillo muy bien o muy mal, dos formas de contarlo y dos consignas (`scripts/piloto_sensibilidad.py`) | US$0,87 |
 
 Para sumar un piloto: agregar el nombre al `case` de los dos pasos del workflow y una fila acá.
 
@@ -87,3 +88,23 @@ importancia al voto 2023; arriba de 1 le da más de la que le dio el modelo.
 - Las dos medidas tiran para lados opuestos: más peso acerca las transiciones a lo real pero empeora el error por circuito.
   La hipótesis es que con poco peso hay errores que se compensan entre grupos, como mostró el diagnóstico del 17/12.
 - Por el criterio fijado antes, no se escala ni se prueban más textos de perfil para el voto.
+
+## ¿Está mal el planteo? Auditoría y criterio fijado antes de correr `sensibilidad` (23/12)
+
+Onnti duda, con razón, de que cambiar tanto el perfil no mueva nada. Lo que muestra la auditoría gratis de `perfil-eph`:
+
+- Los datos nuevos llegan: están en la consigna y el 82% de los agentes contesta distinto que antes, 5 puntos en promedio.
+  Solo el 3% cambia de opción favorita.
+- Dentro de cada voto 2023, la economía del hogar explica el 2% de las diferencias en el voto a LLA. Todos los rasgos
+  mirados explican el 53%, sobre todo la posición izquierda-derecha.
+- El modelo casi no piensa: el 95% de las respuestas son solo los cinco números, aunque la consigna le pide pasos previos.
+- La consigna dice "la mayoría de la gente sigue votando en la misma línea" y no conecta el bolsillo con el gobierno: la
+  EPH cuenta cómo está el hogar, no si mejoró o empeoró desde 2023.
+
+Medida: P(LLA | bolsillo bien) - P(LLA | bolsillo mal), de a pares. **Responde** si el IC 95% queda arriba de cero y el
+efecto es de 10 puntos o más. Es un diagnóstico: que responda no quiere decir que acierte.
+
+- Responde con la foto y la consigna actual: el planteo no tapa la economía; los datos reales varían poco o importan poco.
+- Responde solo con "cambio": falta contar cómo cambió el hogar desde 2023, no la foto.
+- Responde solo con la consigna replanteada: la consigna tapa la economía.
+- No responde en ningún caso: es el modelo.
