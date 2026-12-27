@@ -1,0 +1,46 @@
+empresa,locales,tamanio,vertical,clae6_desc,grande,sistema,duenio_sexo,duenio_edad,duenio_estudios
+e00,1,1-9,agro y contratistas rurales,"Servicios de pulverización, desinfección y fumigación terrestre",False,sistema,varon,60,secundaria completa
+e01,1,1-9,agro y contratistas rurales,Invernada  de ganado bovino excepto el engorde en corrales (Feed-Lot),False,planillas,mujer,60,terciario o universitario completo
+e02,1,10-49,agro y contratistas rurales,"Cultivo de oleaginosas n.c.p. excepto soja y girasol (Incluye los cultivos de oleaginosas para aceites comestibles y/o uso industrial: cártamo, colza, jojoba, lino oleaginoso, maní, ricino, sésamo, tung, etc.)",True,sistema,mujer,40,terciario o universitario completo
+e03,2,10-49,agro y contratistas rurales,Producción de leche bovina (Incluye la cría para la producción de leche de vaca y la producción de leche bubalina),True,planillas,mujer,60,terciario o universitario completo
+e04,1,1-9,comercio minorista y autos,"Venta al por menor de papel, cartón, materiales de embalaje y artículos de librería ",False,sistema,varon,30,secundaria completa
+e05,1,1-9,comercio minorista y autos,Venta al por menor de artículos de ferretería y materiales eléctricos,False,planillas,varon,30,secundaria completa
+e06,1,10-49,comercio minorista y autos,Venta al por menor de prendas y accesorios de vestir n.c.p.,True,sistema,varon,40,terciario o universitario completo
+e07,3,10-49,comercio minorista y autos,Venta al por menor de productos farmacéuticos y de herboristería,True,planillas,varon,20,secundaria completa
+e08,1,1-9,construcción,"Construcción, reforma y reparación de edificios residenciales (Incluye la construcción, reforma y reparación  de viviendas unifamiliares y multifamiliares, bungaloes, cabañas, casas de campo, departamentos, albergues para ancianos, niños, estudiantes, etc.)",False,sistema,varon,60,secundaria incompleta
+e09,1,1-9,construcción,"Construcción, reforma y reparación de edificios residenciales (Incluye la construcción, reforma y reparación  de viviendas unifamiliares y multifamiliares, bungaloes, cabañas, casas de campo, departamentos, albergues para ancianos, niños, estudiantes, etc.)",False,planillas,varon,30,secundaria completa
+e10,1,10-49,construcción,Instalaciones para edificios y obras de ingeniería civil n.c.p. (Incluye instalación de puertas automáticas o giratorias),True,sistema,varon,50,secundaria incompleta
+e11,1,50-199,construcción,"Construcción de obras de ingeniería civil n.c.p. (Incluye los trabajos generales de construcción para la minería y la industria,  de centrales eléctricas y nucleares, excavaciones de sepulturas, etc.)",True,planillas,varon,30,primaria incompleta
+e12,1,1-9,estudio contable,"Servicios de contabilidad, auditoría y asesoría fiscal",False,sistema,varon,50,terciario o universitario completo
+e13,1,1-9,estudio contable,"Servicios de contabilidad, auditoría y asesoría fiscal",False,planillas,varon,50,terciario o universitario completo
+e14,1,10-49,estudio contable,"Servicios de contabilidad, auditoría y asesoría fiscal",True,sistema,mujer,50,terciario o universitario completo
+e15,2,10-49,estudio contable,"Servicios de contabilidad, auditoría y asesoría fiscal",True,planillas,mujer,40,terciario o universitario sin terminar
+e16,1,1-9,"gastronomía, hoteles y eventos",Servicios de expendio de comidas y bebidas en establecimientos con servicio de mesa y/o en mostrador n.c.p.,False,sistema,mujer,60,secundaria completa
+e17,1,1-9,"gastronomía, hoteles y eventos","Servicios de """"fast food"""" y locales de venta de comidas y bebidas al paso (Incluye el expendio de hamburguesas, productos lácteos excepto helados, etc.) ",False,planillas,varon,40,secundaria completa
+e18,3,10-49,"gastronomía, hoteles y eventos","Servicios de preparación de comidas para empresas y eventos (Incluye el servicio de catering, el suministro de comidas para banquetes, bodas, fiestas y otras celebraciones, comidas para hospital, etc.) ",True,sistema,varon,30,secundaria completa
+e19,3,10-49,"gastronomía, hoteles y eventos",Servicios de restaurantes y cantinas sin espectáculo,True,planillas,varon,60,secundaria completa
+e20,1,1-9,industria,Elaboración de fiambres y embutidos,False,sistema,varon,60,secundaria incompleta
+e21,1,1-9,industria,Matanza de ganado bovino (Incluye búfalos),False,planillas,varon,10,secundaria completa
+e22,1,10-49,industria,Fabricación de  autopartes de caucho excepto cámaras y cubiertas,True,sistema,varon,40,secundaria completa
+e23,2,50-199,industria,Fabricación de mosaicos,True,planillas,varon,20,terciario o universitario sin terminar
+e24,1,1-9,mayorista y distribución,"Venta al por mayor de máquinas, equipos e implementos de uso en los sectores agropecuario, jardinería, silvicultura, pesca y caza (Incluye venta de tractores, cosechadoras, enfardadoras, remolques de carga y descarga automática, motosierras, cortadoras de césped autopropulsadas, etc.)",False,sistema,varon,70,secundaria incompleta
+e25,1,1-9,mayorista y distribución,Venta al por mayor de combustibles y lubricantes para automotores,False,planillas,mujer,50,terciario o universitario sin terminar
+e26,1,10-49,mayorista y distribución,"Venta al por mayor de mantelería, ropa de cama y artículos textiles para el hogar",True,sistema,mujer,40,terciario o universitario completo
+e27,1,10-49,mayorista y distribución,Venta al por mayor de metales y minerales metalíferos,True,planillas,varon,60,terciario o universitario completo
+e28,1,1-9,otros servicios,"Servicios inmobiliarios realizados por cuenta propia, con bienes urbanos propios o arrendados n.c.p.",False,sistema,mujer,70,terciario o universitario completo
+e29,1,1-9,otros servicios,Servicios empresariales n.c.p.,False,planillas,varon,40,terciario o universitario completo
+e30,1,10-49,otros servicios,Servicios de atención a ancianos con alojamiento,True,sistema,mujer,40,secundaria completa
+e31,1,50-199,otros servicios,Enseñanza  terciaria,True,planillas,mujer,40,terciario o universitario sin terminar
+e32,1,1-9,salud y veterinaria,"Servicios relacionados con la salud humana n.c.p. (Incluye servicios de psicólogos, fonoaudiólogos, servicios de enfermería, terapia ocupacional, bancos de sangre, de semen,etc.)",False,sistema,mujer,60,terciario o universitario completo
+e33,1,1-9,salud y veterinaria,"Servicios relacionados con la salud humana n.c.p. (Incluye servicios de psicólogos, fonoaudiólogos, servicios de enfermería, terapia ocupacional, bancos de sangre, de semen,etc.)",False,planillas,mujer,50,terciario o universitario completo
+e34,1,10-49,salud y veterinaria,"Servicios de prácticas de diagnóstico en laboratorios (Incluye análisis clínicos, bioquímica, anatomía patológica, laboratorio hematológico, etc.)",True,sistema,mujer,20,terciario o universitario completo
+e35,2,10-49,salud y veterinaria,"Servicios relacionados con la salud humana n.c.p. (Incluye servicios de psicólogos, fonoaudiólogos, servicios de enfermería, terapia ocupacional, bancos de sangre, de semen,etc.)",True,planillas,mujer,40,terciario o universitario completo
+e36,1,1-9,transporte y logística,Servicio de transporte automotor de cargas n.c.p. (Incluye  servicios de transporte de carga refrigerada y transporte pesado),False,sistema,varon,30,terciario o universitario sin terminar
+e37,1,1-9,transporte y logística,Servicio de transporte automotor de cereales,False,planillas,varon,60,terciario o universitario sin terminar
+e38,1,10-49,transporte y logística,Servicio de transporte automotor de cereales,True,sistema,varon,40,secundaria completa
+e39,1,10-49,transporte y logística,Servicio de transporte automotor de cargas n.c.p. (Incluye  servicios de transporte de carga refrigerada y transporte pesado),True,planillas,mujer,50,terciario o universitario sin terminar
+c00,1,0,contratista o cuentapropista,"albañilería, instalaciones y refacciones por cuenta propia",False,sistema,varon,40,secundaria incompleta
+c01,1,0,contratista o cuentapropista,comercio propio sin empleados,False,planillas,mujer,30,secundaria incompleta
+c02,1,0,contratista o cuentapropista,fletes y transporte con vehículo propio,False,sistema,varon,20,terciario o universitario sin terminar
+c03,1,0,contratista o cuentapropista,servicios por cuenta propia,False,planillas,varon,30,terciario o universitario sin terminar
+c04,1,0,contratista o cuentapropista,trabajos rurales por cuenta propia,False,sistema,mujer,70,terciario o universitario completo

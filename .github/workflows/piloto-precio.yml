@@ -1,0 +1,46 @@
+# Piloto pago contra la API de Anthropic (~US$1,60, tope US$2). Se dispara SOLO al cambiar pilotos/pedido.txt en una rama
+# claude/** de este repo, y corre si el pedido dice "precio". Ver pilotos/precio.md. El repo y el log son públicos.
+name: Piloto de precio
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pilotos/pedido.txt"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: piloto-precio
+
+jobs:
+  piloto:
+    if: github.repository == 'Pana-Onnti/SimAr'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Leer el pedido
+        id: pedido
+        run: echo "piloto=$(grep -v '^#' pilotos/pedido.txt | head -1 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v7
+        if: steps.pedido.outputs.piloto == 'precio'
+        with:
+          python-version: "3.13"
+      - if: steps.pedido.outputs.piloto == 'precio'
+        run: pip install numpy pandas "anthropic==0.125.0"
+      - name: Correr el piloto
+        if: steps.pedido.outputs.piloto == 'precio'
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          set -o pipefail
+          python -u scripts/piloto_precio.py 2>&1 | tee resultado.txt
+          { echo '```'; cat resultado.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Respuestas (negocios simulados)
+        if: always() && steps.pedido.outputs.piloto == 'precio'
+        run: cat data/economia/respuestas_precio_claude-opus-4-6.jsonl
